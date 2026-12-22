@@ -5,8 +5,8 @@ import {
   normalizeBrazilianPhone,
   pickBirthdayVariantIndex,
   todayInSaoPaulo,
-  upcomingWeekBirthday,
-  type UpcomingWeekBirthday,
+  upcomingBirthday,
+  type UpcomingBirthday,
 } from "@/lib/whatsapp/birthdays";
 
 export const dynamic = "force-dynamic";
@@ -51,17 +51,6 @@ export async function GET(request: Request) {
   }
 
   const today = todayInSaoPaulo();
-  const weekday = new Date(Date.UTC(today.year, today.month - 1, today.day)).getUTCDay();
-  const force = new URL(request.url).searchParams.get("forcar") === "1";
-
-  if (weekday !== 1 && !force) {
-    return Response.json({
-      data: today.iso,
-      executado: false,
-      motivo: "Este disparo roda automaticamente apenas às segundas-feiras.",
-    });
-  }
-
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
   const { data: athletesData, error: athletesError } = await db
@@ -78,15 +67,14 @@ export async function GET(request: Request) {
   const upcoming = ((athletesData ?? []) as AthleteRow[])
     .map((athlete) => ({
       athlete,
-      upcoming: upcomingWeekBirthday(athlete.birth_date, today.year, today.month, today.day),
+      upcoming: upcomingBirthday(athlete.birth_date, today.year, today.month, today.day),
     }))
-    .filter((entry): entry is { athlete: AthleteRow; upcoming: UpcomingWeekBirthday } => entry.upcoming !== null)
-    .sort((a, b) => a.upcoming.daysAhead - b.upcoming.daysAhead);
+    .filter((entry): entry is { athlete: AthleteRow; upcoming: UpcomingBirthday } => entry.upcoming !== null);
 
   if (upcoming.length === 0) {
     return Response.json({
       data: today.iso,
-      aniversariantesSemana: 0,
+      aniversariantesEm5Dias: 0,
       enviados: 0,
       jaEnviados: 0,
       ignorados: 0,
@@ -192,7 +180,7 @@ export async function GET(request: Request) {
 
   return Response.json({
     data: today.iso,
-    aniversariantesSemana: upcoming.length,
+    aniversariantesEm5Dias: upcoming.length,
     enviados,
     jaEnviados,
     ignorados,

@@ -25,7 +25,7 @@ type Props = {
 
 function describeTemplate(key: string) {
   const [campaign, kind, variant] = key.split(":");
-  const name = campaign === "semanal" ? "Aviso semanal" : "Dia do aniversário";
+  const name = campaign === "semanal" ? "Aviso 5 dias antes" : "Dia do aniversário";
   if (kind === "presente") return `${name}, mensagem do presente`;
   return `${name}, modelo ${Number(variant) + 1}${kind === "arte" ? " (frase da arte)" : ""}`;
 }
@@ -198,11 +198,11 @@ export function BirthdayCardPreview({ isModuleActive, initialTemplates }: Props)
       <div className={styles.panelHead}>
         <div>
           <p className="section-kicker">Automações de parceria · Maizum + RS9</p>
-          <h2>Aniversariantes (Dia + Aviso Semanal)</h2>
+          <h2>Aniversariantes (Dia + Aviso 5 dias antes)</h2>
         </div>
         <span className={`${styles.miniBadge} ${styles.stAccepted}`}>
           {tab === "semanal" ? (
-            <><CalendarClock size={13} /> Segundas · 08h30 (terça a domingo)</>
+            <><CalendarClock size={13} /> Diário · 08h30 (5 dias antes do niver)</>
           ) : (
             <><Cake size={13} /> Diário · 08h00 (dia do niver)</>
           )}
@@ -222,7 +222,7 @@ export function BirthdayCardPreview({ isModuleActive, initialTemplates }: Props)
           className={`${styles.modeTab} ${tab === "semanal" ? styles.modeTabActive : ""}`}
           onClick={() => { setTab("semanal"); setFeedback(null); }}
         >
-          <CalendarClock size={15} /> Aviso Semanal — Segunda (CardápioZum · congelados)
+          <CalendarClock size={15} /> Aviso 5 dias antes (CardápioZum · congelados)
         </button>
       </div>
 
@@ -290,7 +290,7 @@ export function BirthdayCardPreview({ isModuleActive, initialTemplates }: Props)
           {renderEditor(
             inviteKey,
             tab === "semanal"
-              ? "Legenda do aviso de segunda-feira (CardápioZum · congelados)"
+              ? "Legenda do aviso 5 dias antes (CardápioZum · congelados)"
               : "Legenda do dia do aniversário (Maizum Hot · prontos)",
             8
           )}

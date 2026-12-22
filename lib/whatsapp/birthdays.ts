@@ -48,8 +48,10 @@ const WEEKDAY_PT = [
   "sábado",
 ] as const;
 
-export type UpcomingWeekBirthday = {
-  daysAhead: number;
+/** Antecedência, em dias, do convite enviado antes do aniversário. */
+export const ADVANCE_DAYS = 5;
+
+export type UpcomingBirthday = {
   celebrationYear: number;
   age: number;
   dateLabel: string;
@@ -57,16 +59,14 @@ export type UpcomingWeekBirthday = {
 };
 
 /**
- * Retorna dados do aniversário se cair entre amanhã (+1 dia) e +6 dias (terça a domingo
- * quando executado na segunda-feira). Aniversariantes do próprio dia (0 dias) ficam de fora
- * para não receberem duas mensagens na segunda-feira.
+ * Retorna dados do aniversário se faltarem exatamente ADVANCE_DAYS dias; senão, null.
  */
-export function upcomingWeekBirthday(
+export function upcomingBirthday(
   birthDate: string | null | undefined,
   todayYear: number,
   todayMonth: number,
   todayDay: number
-): UpcomingWeekBirthday | null {
+): UpcomingBirthday | null {
   if (!birthDate) return null;
   const [by, bm, bd] = birthDate.split("-").map(Number);
   if (!by || !bm || !bd) return null;
@@ -80,7 +80,7 @@ export function upcomingWeekBirthday(
   }
 
   const daysAhead = Math.round((next - todayUtc) / 86400000);
-  if (daysAhead < 1 || daysAhead > 6) return null;
+  if (daysAhead !== ADVANCE_DAYS) return null;
 
   const nextDate = new Date(next);
   const celebrationYear = nextDate.getUTCFullYear();
@@ -89,7 +89,6 @@ export function upcomingWeekBirthday(
   const weekday = WEEKDAY_PT[nextDate.getUTCDay()];
 
   return {
-    daysAhead,
     celebrationYear,
     age: celebrationYear - by,
     dateLabel: `${dd}/${mm}`,

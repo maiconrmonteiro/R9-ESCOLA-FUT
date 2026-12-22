@@ -1,12 +1,13 @@
 import { firstName, BIRTHDAY_CARD_MESSAGES } from "./birthdays";
 
+/** "semanal" identifica no banco o aviso enviado 5 dias antes (nome mantido por compatibilidade). */
 export type Campaign = "dia" | "semanal";
 export type TemplateKind = "convite" | "arte" | "presente";
 export type TemplateMap = Record<string, string>;
 
 export const VARIANT_COUNT = BIRTHDAY_CARD_MESSAGES.length;
 
-/** Data usada na prévia e no envio de teste do aviso semanal. */
+/** Data usada na prévia e no envio de teste do aviso antecipado. */
 export const WEEKLY_SAMPLE = { weekdayLabel: "sexta-feira", dateLabel: "25/12" };
 
 export function safeVariant(index: number) {

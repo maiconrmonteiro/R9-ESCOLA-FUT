@@ -44,7 +44,7 @@ Cada execução reserva no máximo um envio. A reserva e o intervalo mínimo de 
 
 ### Mensagens de aniversário
 
-Aplique, em ordem, as migrations `202612220003` a `202612220007`. O [vercel.json](vercel.json) agenda o envio diário (`/api/cron/aniversariantes`) e o aviso de segunda-feira (`/api/cron/aniversariantes-semana`).
+Aplique, em ordem, as migrations `202612220003` a `202612220007`. O [vercel.json](vercel.json) agenda o envio diário (`/api/cron/aniversariantes`) e o aviso diário para quem faz aniversário dali a 5 dias (`/api/cron/aniversariantes-antecipado`).
 
 Cada família recebe um convite com imagem e o botão "Quero receber presente". O cupom é enviado quando o responsável toca no botão. Defina `Z_API_WEBHOOK_SECRET` com um segredo aleatório e cadastre na instância da Z-API:
 

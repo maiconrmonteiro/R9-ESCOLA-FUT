@@ -66,7 +66,7 @@ export function BirthdayDeliveryHistory() {
   }, [revision]);
   return (
     <div className={styles.deliveryHistory}>
-      <h3>Mensagens de aniversário e avisos semanais</h3>
+      <h3>Mensagens de aniversário e avisos antecipados</h3>
       {error && <p role="status">{error}</p>}
       {rows?.length ? (
         <table>
@@ -74,7 +74,7 @@ export function BirthdayDeliveryHistory() {
           <thead><tr><th>Data</th><th>Mensagem</th><th>Atleta</th><th>WhatsApp</th><th>Origem</th><th>Convite</th><th>Cupom</th></tr></thead>
           <tbody>{rows.map(row => (
             <tr key={row.id}>
-              <td>{dateFormat.format(new Date(row.created_at))}</td><td>{row.campaign === "dia" ? "Aniversário" : "Aviso semanal"}</td><td>{row.athlete_name}</td>
+              <td>{dateFormat.format(new Date(row.created_at))}</td><td>{row.campaign === "dia" ? "Aniversário" : "Aviso 5 dias antes"}</td><td>{row.athlete_name}</td>
               <td>Final {row.phone_suffix}</td><td>{row.is_preview === null ? "—" : row.is_preview ? "Teste" : "Automação"}</td>
               <td>{deliveryLabel(row.invitation_stage, row.invitation_result)}</td>
               <td>{row.gift_status === "available" && !row.gift_result ? "Aguardando clique" :
