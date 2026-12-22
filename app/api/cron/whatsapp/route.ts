@@ -19,7 +19,10 @@ export async function GET(request: Request) {
   }
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await db.rpc("claim_whatsapp").maybeSingle<{ item_id: number; phone: string; message: string; attempts: number }>();
-  if (error) return Response.json({ erro: "Falha ao reservar envio." }, { status: 503 });
+  if (error) {
+    console.error("whatsapp_cron_claim_failed", { code: error.code, message: error.message, details: error.details, hint: error.hint });
+    return Response.json({ erro: "Falha ao reservar envio." }, { status: 503 });
+  }
   if (!data) return Response.json({ processados: 0 });
   const result = await sendText({ instance, token, clientToken }, data.phone, data.message, data.attempts);
   const saved = await db.rpc("finish_whatsapp", { p_id: data.item_id, p_status: result.status,

@@ -77,7 +77,7 @@ begin
                     order by r.available_at, r.id limit 1)
       returning q.*
     ) select c.id, c.phone, b.message, c.attempts from claimed c join public.whatsapp_batches b on b.id = c.batch_id;
-  if found then update public.whatsapp_dispatch set next_at = now() + interval '60 seconds'; end if;
+  if found then update public.whatsapp_dispatch set next_at = now() + interval '60 seconds' where singleton; end if;
 end $$;
 
 create function public.finish_whatsapp(p_id bigint, p_status text, p_provider text, p_detail text, p_delay integer)
@@ -89,7 +89,7 @@ begin
     where id = p_id and status = 'sending';
   if not found then return false; end if;
   if p_delay > 0 then
-    update public.whatsapp_dispatch set next_at = greatest(next_at, now() + make_interval(secs => p_delay));
+    update public.whatsapp_dispatch set next_at = greatest(next_at, now() + make_interval(secs => p_delay)) where singleton;
   end if;
   return true;
 end $$;
