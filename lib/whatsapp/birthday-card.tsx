@@ -334,10 +334,10 @@ export async function renderBirthdayCardResponse({
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: 38,
+                gap: 30,
                 width: "100%",
-                maxWidth: 840,
-                padding: "18px 42px",
+                maxWidth: 880,
+                padding: "18px 34px",
                 borderRadius: 24,
                 background: "rgba(255, 255, 255, 0.98)",
                 border: "3px solid #f5c242",
@@ -347,8 +347,8 @@ export async function renderBirthdayCardResponse({
               <img
                 src={assets.maizum}
                 alt="Maizum Alimentos Congelados"
-                width={254}
-                height={124}
+                width={238}
+                height={116}
                 style={{ display: "flex" }}
               />
 
@@ -386,28 +386,28 @@ export async function renderBirthdayCardResponse({
               <img
                 src={assets.rs9}
                 alt="Escola de Futebol RS9"
-                width={108}
-                height={108}
+                width={106}
+                height={106}
                 style={{ display: "flex" }}
               />
               <div
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: 2,
+                  gap: 3,
                 }}
               >
                 <span
                   style={{
                     fontFamily: "BarlowCondensed",
                     fontWeight: 800,
-                    fontSize: 34,
-                    letterSpacing: "0.03em",
+                    fontSize: 28,
+                    letterSpacing: "0.02em",
                     color: "#052e27",
-                    lineHeight: 1,
+                    lineHeight: 1.05,
                   }}
                 >
-                  ESCOLA RS9
+                  ESCOLA DE FUTEBOL RS9
                 </span>
                 <span
                   style={{
@@ -415,10 +415,21 @@ export async function renderBirthdayCardResponse({
                     fontWeight: 600,
                     fontSize: 13,
                     color: "#126953",
-                    letterSpacing: "0.04em",
+                    lineHeight: 1.35,
                   }}
                 >
-                  Futebol & Formação
+                  Formando atletas.
+                </span>
+                <span
+                  style={{
+                    fontFamily: "Poppins",
+                    fontWeight: 600,
+                    fontSize: 13,
+                    color: "#126953",
+                    lineHeight: 1.35,
+                  }}
+                >
+                  Transformando histórias.
                 </span>
               </div>
             </div>
@@ -543,10 +554,10 @@ export async function renderPartnershipBannerResponse() {
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
-            gap: 48,
+            gap: 40,
             width: "100%",
-            maxWidth: 1020,
-            padding: "24px 52px",
+            maxWidth: 1060,
+            padding: "24px 44px",
             borderRadius: 28,
             background: "#ffffff",
             border: "3.5px solid #f5c242",
@@ -556,8 +567,8 @@ export async function renderPartnershipBannerResponse() {
           <img
             src={assets.maizum}
             alt="Maizum Alimentos Congelados"
-            width={310}
-            height={151}
+            width={296}
+            height={144}
             style={{ display: "flex" }}
           />
 
@@ -595,8 +606,8 @@ export async function renderPartnershipBannerResponse() {
             <img
               src={assets.rs9}
               alt="Escola de Futebol RS9"
-              width={136}
-              height={136}
+              width={132}
+              height={132}
               style={{ display: "flex" }}
             />
             <div
@@ -610,13 +621,13 @@ export async function renderPartnershipBannerResponse() {
                 style={{
                   fontFamily: "BarlowCondensed",
                   fontWeight: 800,
-                  fontSize: 44,
-                  letterSpacing: "0.03em",
+                  fontSize: 36,
+                  letterSpacing: "0.02em",
                   color: "#052e27",
-                  lineHeight: 1,
+                  lineHeight: 1.05,
                 }}
               >
-                ESCOLA RS9
+                ESCOLA DE FUTEBOL RS9
               </span>
               <span
                 style={{
@@ -624,10 +635,21 @@ export async function renderPartnershipBannerResponse() {
                   fontWeight: 600,
                   fontSize: 16,
                   color: "#126953",
-                  letterSpacing: "0.04em",
+                  lineHeight: 1.35,
                 }}
               >
-                Futebol & Formação
+                Formando atletas.
+              </span>
+              <span
+                style={{
+                  fontFamily: "Poppins",
+                  fontWeight: 600,
+                  fontSize: 16,
+                  color: "#126953",
+                  lineHeight: 1.35,
+                }}
+              >
+                Transformando histórias.
               </span>
             </div>
           </div>
