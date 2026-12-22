@@ -69,11 +69,45 @@ export function buildBirthdayMessage(
   const safeIndex = ((variantIndex % 5) + 5) % 5;
 
   const variations = [
-    `🎉⚽ *Feliz aniversário, ${athleteFirst}!* ⚽🎉\n\nOlá, ${guardianFirst}! Hoje é dia de festa na *Escola de Futebol RS9*!\n\nParabéns ao(à) atleta *${athleteFull}*${agePhrase}! Desejamos muita saúde, alegria, amizades e muitos gols dentro e fora de campo. 🥳🎂\n\n💛💚 _Um oferecimento *Maizum Alimentos Congelados* em parceria com a *Escola de Futebol RS9*._`,
-    `🥳🎂 *Parabéns, ${athleteFirst}!* ⚽✨\n\nOlá, ${guardianFirst}! A família *RS9* e a *Maizum* passaram aqui para comemorar o aniversário${ageOf} do(a) atleta *${athleteFull}*!\n\nQue este novo ano de vida traga ainda mais energia, sonhos realizados e momentos inesquecíveis em campo! 💚💛\n\n_Um oferecimento *Maizum Alimentos Congelados* · Parceira oficial *Escola de Futebol RS9*._`,
-    `⚽🎉 *Hoje o golaço é do(a) ${athleteFirst}!* 🎉⚽\n\nOlá, ${guardianFirst}! Queremos desejar um feliz aniversário${ageOf} para *${athleteFull}*, cheio de saúde, sorrisos, disciplina e grandes conquistas!\n\nÉ uma alegria acompanhar a evolução desse(a) craque na nossa escolinha! 🥳💚\n\n_Homenagem oferecida por *Maizum Alimentos Congelados* em parceria com a *Escola de Futebol RS9*._`,
-    `🎂💚 *Dia de celebrar o(a) ${athleteFirst}!* 💛⚽\n\nOlá, ${guardianFirst}! Hoje a torcida inteira da *Escola de Futebol RS9* vibra pelo aniversário${ageOf} de *${athleteFull}*!\n\nQue nunca faltem alegria, saúde, diversão e grandes jogadas neste novo ciclo! 🥳🎉\n\n_Um oferecimento *Maizum Alimentos Congelados* em parceria com a *Escola de Futebol RS9*._`,
-    `🌟⚽ *Feliz aniversário, ${athleteFirst}!* 🎂🥳\n\nOlá, ${guardianFirst}! Parabéns ao(à) atleta *${athleteFull}*${agePhrase}! Que cada treino, cada sorriso e cada desafio deste novo ano tragam ainda mais conquistas e felicidade!\n\nUm grande abraço de toda a nossa equipe! 💚💛\n\n_Oferecimento *Maizum Alimentos Congelados* · Em parceria com a *Escola de Futebol RS9*._`,
+    `🎉⚽ *Feliz aniversário, ${athleteFirst}!* ⚽🎉\n\n` +
+      `Olá, ${guardianFirst}! Hoje é dia de festa na *Escola de Futebol RS9*! Parabéns ao(à) atleta *${athleteFull}*${agePhrase}! Desejamos muita saúde, alegria, amizades e muitos gols dentro e fora de campo. 🥳🎂\n\n` +
+      `🎁 *Presente especial de aniversário:*\n` +
+      `Para deixar a comemoração ainda mais gostosa, a *Maizum* oferece *10% de desconto em salgados prontos*!\n` +
+      `🎟️ *Cupom:* *RS9*\n` +
+      `🌐 *Peça pelo site:* www.maizumhot.com.br\n` +
+      `📍 Válido na *retirada no balcão* e na *entrega*, de *segunda a sábado*.\n\n` +
+      `💛💚 _Um oferecimento *Maizum* em parceria com a *Escola de Futebol RS9*._`,
+
+    `🥳🎂 *Parabéns, ${athleteFirst}!* ⚽✨\n\n` +
+      `Olá, ${guardianFirst}! A família *RS9* e a *Maizum* passaram para comemorar o aniversário${ageOf} do(a) atleta *${athleteFull}*! Que este novo ano de vida traga ainda mais energia, sonhos realizados e momentos inesquecíveis! 💚💛\n\n` +
+      `🥟 *Vai comemorar? Tem desconto nos salgados prontos!*\n` +
+      `Use o cupom *RS9* em www.maizumhot.com.br e garanta *10% de desconto* no seu pedido.\n` +
+      `✅ Válido para *retirada no balcão e entrega*\n` +
+      `📅 Utilização de *segunda-feira a sábado*\n\n` +
+      `_Um oferecimento *Maizum* · Parceira oficial *Escola de Futebol RS9*._`,
+
+    `⚽🎉 *Hoje o golaço é do(a) ${athleteFirst}!* 🎉⚽\n\n` +
+      `Olá, ${guardianFirst}! Desejamos um feliz aniversário${ageOf} para *${athleteFull}*, cheio de saúde, sorrisos, disciplina e grandes conquistas! É uma alegria acompanhar esse(a) craque na nossa escolinha! 🥳💚\n\n` +
+      `🎉 *Mimo da parceria RS9 + Maizum:*\n` +
+      `Aproveite *10% de desconto* em *salgados prontos* comprando pelo site www.maizumhot.com.br!\n` +
+      `🎟️ *Cupom:* *RS9*\n` +
+      `🛍️ *Regras:* válido para *retirada no balcão* e *entrega*, de *segunda a sábado*.\n\n` +
+      `_Homenagem oferecida por *Maizum* em parceria com a *Escola de Futebol RS9*._`,
+
+    `🎂💚 *Dia de celebrar o(a) ${athleteFirst}!* 💛⚽\n\n` +
+      `Olá, ${guardianFirst}! Hoje a torcida inteira da *Escola de Futebol RS9* vibra pelo aniversário${ageOf} de *${athleteFull}*! Que nunca faltem alegria, saúde, diversão e grandes jogadas neste novo ciclo! 🥳🎉\n\n` +
+      `🎁 *Desconto especial para a festa:*\n` +
+      `Garanta *10% OFF em salgados prontos* usando o cupom *RS9* no site www.maizumhot.com.br.\n` +
+      `🚗 Válido tanto na *retirada no balcão* quanto na *entrega*\n` +
+      `🗓️ Disponível de *segunda-feira a sábado*\n\n` +
+      `_Um oferecimento *Maizum* em parceria com a *Escola de Futebol RS9*._`,
+
+    `🌟⚽ *Feliz aniversário, ${athleteFirst}!* 🎂🥳\n\n` +
+      `Olá, ${guardianFirst}! Parabéns ao(à) atleta *${athleteFull}*${agePhrase}! Que cada treino, cada sorriso e cada desafio deste novo ano tragam ainda mais conquistas e felicidade! 💚💛\n\n` +
+      `🥟 *Presente Maizum para os responsáveis RS9:*\n` +
+      `Compre *salgados prontos* com *10% de desconto* em www.maizumhot.com.br usando o cupom *RS9*!\n` +
+      `📌 *Condições:* válido para *retirada no balcão e entrega*, de *segunda a sábado*.\n\n` +
+      `_Oferecimento *Maizum* · Em parceria com a *Escola de Futebol RS9*._`,
   ];
 
   return variations[safeIndex];
