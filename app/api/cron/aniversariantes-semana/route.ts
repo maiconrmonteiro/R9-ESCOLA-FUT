@@ -1,9 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { sendImage } from "@/lib/whatsapp/send";
-import { renderPartnershipBannerBase64 } from "@/lib/whatsapp/birthday-card";
+import { sendBirthdayInvitation } from "@/lib/whatsapp/birthday-gifts";
 import {
-  buildWeeklyBirthdayMessage,
   normalizeBrazilianPhone,
   pickBirthdayVariantIndex,
   todayInSaoPaulo,
@@ -12,7 +10,7 @@ import {
 } from "@/lib/whatsapp/birthdays";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 type AthleteRow = {
   id: string;
@@ -114,9 +112,6 @@ export async function GET(request: Request) {
     ((existingLogs ?? []) as LogRow[]).map((row) => [`${row.registration_id}:${row.birthday_year}`, row.status])
   );
 
-  // Gera o banner horizontal de parceria apenas uma vez para todos os envios da semana
-  const bannerImage = await renderPartnershipBannerBase64();
-
   let enviados = 0;
   let jaEnviados = 0;
   let ignorados = 0;
@@ -168,16 +163,16 @@ export async function GET(request: Request) {
     attempted++;
 
     const variantIndex = pickBirthdayVariantIndex(`${athlete.id}:weekly`, info.celebrationYear);
-    const caption = buildWeeklyBirthdayMessage(
+    const result = await sendBirthdayInvitation(
+      { instance, token, clientToken },
+      phone,
       athlete.athlete_name,
       athlete.guardian_name,
       info.age,
-      info.weekdayLabel,
-      info.dateLabel,
-      variantIndex
+      variantIndex,
+      info
     );
 
-    const result = await sendImage({ instance, token, clientToken }, phone, bannerImage, caption, 1);
     const finalStatus = result.status === "pending" ? "failed" : result.status;
 
     await db

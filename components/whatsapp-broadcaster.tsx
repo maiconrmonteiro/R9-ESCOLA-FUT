@@ -1,4 +1,5 @@
 "use client";
+import { BirthdayDeliveryHistory } from "./birthday-delivery-history";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -38,6 +39,8 @@ export type QueueItemRow = {
   attempts: number;
   provider_id: string | null;
   detail: string | null;
+  /** Confirmação do WhatsApp: 1 enviada, 2 entregue, 3 lida. */
+  stage: number | null;
 };
 
 export type BatchRow = {
@@ -96,7 +99,9 @@ function formatDateTime(value: string) {
   }).format(new Date(value));
 }
 
-function statusLabel(status: QueueItemRow["status"]) {
+function statusLabel({ status, stage }: QueueItemRow) {
+  if (stage === 3) return { label: "Lida", className: styles.stRead };
+  if (stage === 2) return { label: "Entregue", className: styles.stDelivered };
   switch (status) {
     case "pending":
       return { label: "Na fila", className: styles.stPending };
@@ -264,8 +269,8 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
     dialogRef.current?.showModal();
   }
 
-  const refreshBatch = useCallback(async (batchId: string) => {
-    setRefreshingId(batchId);
+  const refreshBatch = useCallback(async (batchId: string, silent = false) => {
+    if (!silent) setRefreshingId(batchId);
     try {
       const response = await fetch(`/api/whatsapp/lotes?loteId=${encodeURIComponent(batchId)}`, {
         cache: "no-store",
@@ -279,10 +284,24 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
           )
         );
       }
+    } catch {
+      // Falha de conexão: mantém os últimos dados e tenta de novo na próxima atualização.
     } finally {
-      setRefreshingId(null);
+      if (!silent) setRefreshingId(null);
     }
   }, []);
+
+  const awaitingRead = batches.some(
+    (batch) => batch.id === openBatchId && batch.items.some((item) => item.status === "accepted" && item.stage !== 3)
+  );
+
+  useEffect(() => {
+    if (!openBatchId || !awaitingRead) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void refreshBatch(openBatchId, true);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [openBatchId, awaitingRead, refreshBatch]);
 
   const totalPendingInBatches = useMemo(
     () => batches.reduce((sum, batch) => sum + batch.items.filter((item) => item.status === "pending").length, 0),
@@ -356,6 +375,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
           attempts: 0,
           provider_id: null,
           detail: null,
+          stage: null,
         })),
       };
 
@@ -640,8 +660,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
         <section className={styles.panel}>
           <div className={styles.panelHead}>
             <div>
-              <p className="section-kicker">Acompanhamento</p>
-              <h2>Lotes recentes</h2>
+              <h2>Acompanhamento</h2>
             </div>
             {openBatchId && (
               <button
@@ -664,6 +683,8 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             )}
           </div>
 
+          <BirthdayDeliveryHistory />
+          <h3>Lotes recentes</h3>
           {isModuleActive && totalPendingInBatches > 0 && (
             <div className={styles.queueRunner} role="status">
               <div>
@@ -716,6 +737,8 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
                 const isOpen = openBatchId === batch.id;
                 const total = batch.items.length;
                 const accepted = batch.items.filter((item) => item.status === "accepted").length;
+                const delivered = batch.items.filter((item) => (item.stage ?? 0) >= 2).length;
+                const read = batch.items.filter((item) => item.stage === 3).length;
                 const pending = batch.items.filter((item) => item.status === "pending").length;
                 const sendingCount = batch.items.filter((item) => item.status === "sending").length;
                 const failed = batch.items.filter((item) => item.status === "failed").length;
@@ -753,6 +776,16 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
                             <CheckCircle2 size={11} /> {accepted} enviado(s)
                           </span>
                         )}
+                        {delivered > 0 && (
+                          <span className={`${styles.miniBadge} ${styles.stDelivered}`}>
+                            {delivered} entregue(s)
+                          </span>
+                        )}
+                        {read > 0 && (
+                          <span className={`${styles.miniBadge} ${styles.stRead}`}>
+                            {read} lida(s)
+                          </span>
+                        )}
                         {pending > 0 && (
                           <span className={`${styles.miniBadge} ${styles.stPending}`}>
                             {pending} na fila
@@ -784,7 +817,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
                         </div>
                         <div className={styles.queueItems}>
                           {batch.items.map((item) => {
-                            const badge = statusLabel(item.status);
+                            const badge = statusLabel(item);
                             const owners = phoneOwners.get(item.phone);
                             return (
                               <div key={item.phone} className={styles.queueItem}>

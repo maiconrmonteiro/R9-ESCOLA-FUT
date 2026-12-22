@@ -4,6 +4,9 @@ import { useState } from "react";
 import { Cake, CalendarClock, Send, Sparkles } from "lucide-react";
 import {
   BIRTHDAY_CARD_MESSAGES,
+  BIRTHDAY_GIFT_MESSAGE,
+  WEEKLY_GIFT_MESSAGE,
+  GIFT_BUTTON_LABEL,
   buildBirthdayMessage,
   buildWeeklyBirthdayMessage,
 } from "@/lib/whatsapp/birthdays";
@@ -70,14 +73,12 @@ export function BirthdayCardPreview({ isModuleActive }: Props) {
       }
       setFeedback({
         type: "ok",
-        text:
-          tab === "semanal"
-            ? "Banner e mensagem do aviso semanal (CardápioZum) enviados para o WhatsApp informado!"
-            : "Arte de aniversário (Maizum Hot) enviada com sucesso para o WhatsApp informado!",
+        text: "Teste aceito pela Z-API. Veja o status em Acompanhamento.",
       });
     } catch {
       setFeedback({ type: "err", text: "Falha de conexão ao enviar o teste." });
     } finally {
+      window.dispatchEvent(new Event("birthday-delivery-updated"));
       setSending(false);
     }
   }
@@ -176,6 +177,10 @@ export function BirthdayCardPreview({ isModuleActive }: Props) {
                 : "Legenda do dia do aniversário (Maizum Hot · prontos)"}
             </p>
             <div className={styles.captionBox}>{captionPreview}</div>
+              <details key={tab}>
+                <summary className={styles.modeTab}>{GIFT_BUTTON_LABEL}</summary>
+                <div className={styles.captionBox}>{tab === "semanal" ? WEEKLY_GIFT_MESSAGE : BIRTHDAY_GIFT_MESSAGE}</div>
+              </details>
           </div>
 
           {isModuleActive && (

@@ -6,13 +6,14 @@ import {
   type BroadcastClass,
   type QueueItemRow,
 } from "@/components/whatsapp-broadcaster";
+import { withDeliveryStages } from "@/lib/whatsapp/delivery-stages";
 import { BirthdayCardPreview } from "@/components/birthday-card-preview";
 
 type RawBatch = {
   id: string;
   message: string;
   created_at: string;
-  whatsapp_queue: QueueItemRow[] | null;
+  whatsapp_queue: Omit<QueueItemRow, "stage">[] | null;
 };
 
 export default async function ComunicadosPage() {
@@ -39,12 +40,12 @@ export default async function ComunicadosPage() {
 
     classes = (classesResult.data ?? []) as BroadcastClass[];
     athletes = (athletesResult.data ?? []) as BroadcastAthlete[];
-    batches = ((batchesResult.data ?? []) as unknown as RawBatch[]).map((batch) => ({
+    batches = await Promise.all(((batchesResult.data ?? []) as unknown as RawBatch[]).map(async (batch) => ({
       id: batch.id,
       message: batch.message,
       created_at: batch.created_at,
-      items: batch.whatsapp_queue ?? [],
-    }));
+      items: await withDeliveryStages(batch.whatsapp_queue ?? []),
+    })));
   }
 
   const isModuleActive = process.env.WHATSAPP_MODULE_ACTIVE === "true";

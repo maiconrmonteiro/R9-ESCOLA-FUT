@@ -684,3 +684,12 @@
     flex: 1;
   }
 }
+.deliveryHistory {
+  margin-top: 24px;
+  overflow-x: auto;
+}
+.deliveryHistory table { width: 100%; border-collapse: collapse; text-align: left; }
+.deliveryHistory caption { text-align: left; padding: 8px 0; font-size: .85rem; }
+.deliveryHistory td, .deliveryHistory th { padding: 8px 12px; border-bottom: 1px solid #dae6e2; }
+.stDelivered { background: #e3eefb; color: #1d4f86; }
+.stRead { background: #1d6fb8; color: #fff; }

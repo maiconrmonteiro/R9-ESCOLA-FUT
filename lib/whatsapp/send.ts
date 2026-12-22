@@ -1,5 +1,5 @@
 type Result = { status: "pending" | "accepted" | "failed" | "review"; detail: string | null; provider: string | null; delay: number };
-type Config = { instance: string; token: string; clientToken: string };
+export type Config = { instance: string; token: string; clientToken: string };
 
 async function postZApi(
   config: Config,
@@ -44,6 +44,10 @@ async function postZApi(
 
 export async function sendText(config: Config, phone: string, message: string, attempts: number): Promise<Result> {
   return postZApi(config, "send-text", { phone, message }, attempts, 10000);
+}
+
+export function sendImageButton(config: Config, phone: string, message: string, image: string, button: { id: string; label: string }) {
+  return postZApi(config, "send-button-list", { phone, message, buttonList: { image, buttons: [button] } }, 1, 20000);
 }
 
 export async function sendImage(

@@ -105,62 +105,28 @@ export function buildWeeklyBirthdayMessage(
   dateLabel: string,
   variantIndex = 0
 ) {
-  const athleteFirst = firstName(athleteName);
-  const athleteFull = titleCase(athleteName);
-  const guardianFirst = firstName(guardianName);
-  const agePhrase = age > 0 ? ` (${age} anos)` : "";
-  const dayRef = weekdayLabel === "domingo" || weekdayLabel === "sábado"
-    ? `neste ${weekdayLabel} (${dateLabel})`
-    : `nesta ${weekdayLabel} (${dateLabel})`;
-  const safeIndex = ((variantIndex % 5) + 5) % 5;
-
-  const variations = [
-    `🎉⚽ *O aniversário do(a) ${athleteFirst} está chegando!* ⚽🎉\n\n` +
-      `Olá, ${guardianFirst}! Sabemos que ${dayRef} é o grande dia do(a) atleta *${athleteFull}*${agePhrase}, e a *Escola de Futebol RS9* junto com a *Maizum* já estão na torcida por essa comemoração! 🥳\n\n` +
-      `❄️🥟 *Já se programou para a festa?*\n` +
-      `Com a *Maizum Alimentos Congelados*, você pode encomendar os salgados congelados com antecedência, guardar em casa e preparar na hora certa — com *10% de desconto*!\n` +
-      `🎟️ *Cupom:* *RS9*\n` +
-      `🌐 *Encomende em:* www.cardapiozum.com.br\n` +
-      `📍 Válido na *retirada no balcão* e na *entrega*, de *segunda a sábado*.\n\n` +
-      `💛💚 _Um oferecimento *Maizum Alimentos Congelados* em parceria com a *Escola de Futebol RS9*._`,
-
-    `🎂✨ *Semana de festa para o(a) ${athleteFirst}!* ✨🎂\n\n` +
-      `Olá, ${guardianFirst}! O aniversário do(a) *${athleteFull}*${agePhrase} é logo ali, ${dayRef}! Que semana especial para a família! 💚💛\n\n` +
-      `🎁 *Presente antecipado da parceria RS9 + Maizum:*\n` +
-      `Garanta *10% de desconto em salgados congelados* para comprar antes, deixar guardado em casa e curtir o dia sem correria!\n` +
-      `🎟️ *Cupom:* *RS9*\n` +
-      `🌐 *Site:* www.cardapiozum.com.br\n` +
-      `✅ Válido para *retirada no balcão e entrega*, de *segunda-feira a sábado*.\n\n` +
-      `_Um oferecimento *Maizum Alimentos Congelados* · Parceira oficial *Escola de Futebol RS9*._`,
-
-    `⚽🥳 *Contagem regressiva para o aniversário do(a) ${athleteFirst}!* 🥳⚽\n\n` +
-      `Olá, ${guardianFirst}! Falta pouquinho para comemorar o aniversário do(a) atleta *${athleteFull}*${agePhrase} ${dayRef}! 🎈\n\n` +
-      `🥟❄️ *Facilite a comemoração comprando antes:*\n` +
-      `No site www.cardapiozum.com.br você encontra os *salgados congelados da Maizum* para encomendar antecipado, guardar no freezer e ter tudo pronto no dia!\n` +
-      `🎟️ Use o cupom *RS9* e ganhe *10% de desconto*\n` +
-      `🛍️ *Regras:* válido na *retirada no balcão* e na *entrega*, de *segunda a sábado*.\n\n` +
-      `_Benefício exclusivo *Maizum Alimentos Congelados* em parceria com a *Escola de Futebol RS9*._`,
-
-    `🎈💚 *Vem aí o aniversário do(a) ${athleteFirst}!* 💛⚽\n\n` +
-      `Olá, ${guardianFirst}! A equipe da *Escola de Futebol RS9* lembrou que ${dayRef} é o aniversário do(a) *${athleteFull}*${agePhrase} e trouxe uma vantagem especial para a família!\n\n` +
-      `❄️ *10% OFF em salgados congelados Maizum:*\n` +
-      `Ideal para comprar com calma nesta semana, guardar em casa e servir quentinho na comemoração!\n` +
-      `🎟️ *Cupom:* *RS9*\n` +
-      `🌐 *Faça seu pedido em:* www.cardapiozum.com.br\n` +
-      `📅 Válido de *segunda-feira a sábado*, na *retirada no balcão* e na *entrega*.\n\n` +
-      `_Um oferecimento *Maizum Alimentos Congelados* em parceria com a *Escola de Futebol RS9*._`,
-
-    `🌟🎂 *O grande dia do(a) ${athleteFirst} é nesta semana!* ⚽🎉\n\n` +
-      `Olá, ${guardianFirst}! ${dayRef.charAt(0).toUpperCase() + dayRef.slice(1)} celebramos o aniversário do(a) atleta *${athleteFull}*${agePhrase}! 🥳\n\n` +
-      `🥟 *Antecipe os salgados da festa com desconto:*\n` +
-      `A *Maizum* liberou *10% de desconto* em *salgados congelados* no site www.cardapiozum.com.br — é só pedir antes, guardar em casa e aproveitar o dia!\n` +
-      `🎟️ *Cupom:* *RS9*\n` +
-      `📌 *Condições:* válido para *retirada no balcão e entrega*, de *segunda a sábado*.\n\n` +
-      `_Oferecimento *Maizum Alimentos Congelados* · Em parceria com a *Escola de Futebol RS9*._`,
+  const athlete = firstName(athleteName);
+  const openings = [
+    `⚽ *A semana de ${athlete} é especial!*`,
+    `🎂 *Falta pouco, ${athlete}!*`,
+    `🎉 *Tem aniversário chegando, ${athlete}!*`,
+    `💚 *A torcida já está em festa, ${athlete}!*`,
+    `🥳 *Começou a contagem regressiva, ${athlete}!*`,
   ];
-
-  return variations[safeIndex];
+  const title = openings[((variantIndex % openings.length) + openings.length) % openings.length];
+  const occasion = age > 0 ? `completa ${age} anos` : "faz aniversário";
+  return [
+    title,
+    `Olá, ${firstName(guardianName)}! ${athlete} ${occasion} ${weekdayLabel}, dia ${dateLabel}. O time da RS9 já está na torcida por uma comemoração cheia de alegria!`,
+    "🎁 A RS9 e a Maizum prepararam um presente para ajudar a organizar a festa. Toque no botão para receber!",
+  ].join("\n\n");
 }
+
+export const WEEKLY_GIFT_MESSAGE = [
+  "🎁 *Seu presente antecipado da RS9 e da Maizum chegou!*",
+  "Use o cupom *RS9* em www.cardapiozum.com.br e ganhe *10% de desconto em salgados congelados*. Você pode encomendar antes e preparar no dia da festa.",
+  "Válido de segunda a sábado, para retirada no balcão ou entrega. Boa comemoração! 💚",
+].join("\n\n");
 
 export function pickBirthdayVariantIndex(seed: string, year: number): number {
   let hash = year * 31;
@@ -179,60 +145,26 @@ export function getBirthdayCardMessage(variantIndex: number) {
   return BIRTHDAY_CARD_MESSAGES[safeIndex];
 }
 
+export const GIFT_BUTTON_LABEL = "Quero receber presente";
+
+export const BIRTHDAY_GIFT_MESSAGE = [
+  "🎁 *Seu presente de aniversário chegou!*",
+  "A Escola de Futebol RS9 e a Maizum prepararam um mimo para a comemoração: *10% de desconto em salgados prontos* da Maizum Hot.",
+  "🎟️ Use o cupom *RS9* em www.maizumhot.com.br. Vale de segunda a sábado, para retirada no balcão ou entrega.",
+  "Acompanhe a escola e a Maizum no Instagram: @escoladefutebolrs9_caf · @maizumcongelados · @maizumhot",
+].join("\n\n");
+
 export function buildBirthdayMessage(
   athleteName: string,
   guardianName: string,
   age: number,
   variantIndex = 0
 ) {
-  const athleteFirst = firstName(athleteName);
-  const athleteFull = titleCase(athleteName);
-  const guardianFirst = firstName(guardianName);
-  const agePhrase = age > 0 ? ` pelos *${age} anos*` : "";
-  const ageOf = age > 0 ? ` de *${age} anos*` : "";
-  const safeIndex = ((variantIndex % 5) + 5) % 5;
-
-  const variations = [
-    `🎉⚽ *Feliz aniversário, ${athleteFirst}!* ⚽🎉\n\n` +
-      `Olá, ${guardianFirst}! Hoje é dia de festa na *Escola de Futebol RS9*! Parabéns ao(à) atleta *${athleteFull}*${agePhrase}! Desejamos muita saúde, alegria, amizades e muitos gols dentro e fora de campo. 🥳🎂\n\n` +
-      `🎁 *Presente especial de aniversário:*\n` +
-      `Para deixar a comemoração ainda mais gostosa, a *Maizum* oferece *10% de desconto em salgados prontos*!\n` +
-      `🎟️ *Cupom:* *RS9*\n` +
-      `🌐 *Peça pelo site:* www.maizumhot.com.br\n` +
-      `📍 Válido na *retirada no balcão* e na *entrega*, de *segunda a sábado*.\n\n` +
-      `💛💚 _Um oferecimento *Maizum* em parceria com a *Escola de Futebol RS9*._`,
-
-    `🥳🎂 *Parabéns, ${athleteFirst}!* ⚽✨\n\n` +
-      `Olá, ${guardianFirst}! A família *RS9* e a *Maizum* passaram para comemorar o aniversário${ageOf} do(a) atleta *${athleteFull}*! Que este novo ano de vida traga ainda mais energia, sonhos realizados e momentos inesquecíveis! 💚💛\n\n` +
-      `🥟 *Vai comemorar? Tem desconto nos salgados prontos!*\n` +
-      `Use o cupom *RS9* em www.maizumhot.com.br e garanta *10% de desconto* no seu pedido.\n` +
-      `✅ Válido para *retirada no balcão e entrega*\n` +
-      `📅 Utilização de *segunda-feira a sábado*\n\n` +
-      `_Um oferecimento *Maizum* · Parceira oficial *Escola de Futebol RS9*._`,
-
-    `⚽🎉 *Hoje o golaço é do(a) ${athleteFirst}!* 🎉⚽\n\n` +
-      `Olá, ${guardianFirst}! Desejamos um feliz aniversário${ageOf} para *${athleteFull}*, cheio de saúde, sorrisos, disciplina e grandes conquistas! É uma alegria acompanhar esse(a) craque na nossa escolinha! 🥳💚\n\n` +
-      `🎉 *Mimo da parceria RS9 + Maizum:*\n` +
-      `Aproveite *10% de desconto* em *salgados prontos* comprando pelo site www.maizumhot.com.br!\n` +
-      `🎟️ *Cupom:* *RS9*\n` +
-      `🛍️ *Regras:* válido para *retirada no balcão* e *entrega*, de *segunda a sábado*.\n\n` +
-      `_Homenagem oferecida por *Maizum* em parceria com a *Escola de Futebol RS9*._`,
-
-    `🎂💚 *Dia de celebrar o(a) ${athleteFirst}!* 💛⚽\n\n` +
-      `Olá, ${guardianFirst}! Hoje a torcida inteira da *Escola de Futebol RS9* vibra pelo aniversário${ageOf} de *${athleteFull}*! Que nunca faltem alegria, saúde, diversão e grandes jogadas neste novo ciclo! 🥳🎉\n\n` +
-      `🎁 *Desconto especial para a festa:*\n` +
-      `Garanta *10% OFF em salgados prontos* usando o cupom *RS9* no site www.maizumhot.com.br.\n` +
-      `🚗 Válido tanto na *retirada no balcão* quanto na *entrega*\n` +
-      `🗓️ Disponível de *segunda-feira a sábado*\n\n` +
-      `_Um oferecimento *Maizum* em parceria com a *Escola de Futebol RS9*._`,
-
-    `🌟⚽ *Feliz aniversário, ${athleteFirst}!* 🎂🥳\n\n` +
-      `Olá, ${guardianFirst}! Parabéns ao(à) atleta *${athleteFull}*${agePhrase}! Que cada treino, cada sorriso e cada desafio deste novo ano tragam ainda mais conquistas e felicidade! 💚💛\n\n` +
-      `🥟 *Presente Maizum para os responsáveis RS9:*\n` +
-      `Compre *salgados prontos* com *10% de desconto* em www.maizumhot.com.br usando o cupom *RS9*!\n` +
-      `📌 *Condições:* válido para *retirada no balcão e entrega*, de *segunda a sábado*.\n\n` +
-      `_Oferecimento *Maizum* · Em parceria com a *Escola de Futebol RS9*._`,
-  ];
-
-  return variations[safeIndex];
+  const athlete = firstName(athleteName);
+  const occasion = age > 0 ? `os ${age} anos de ${athlete}` : `o aniversário de ${athlete}`;
+  return [
+    `⚽🎉 *Feliz aniversário, ${athlete}!*`,
+    `Olá, ${firstName(guardianName)}! Hoje o time da RS9 comemora ${occasion}! ${getBirthdayCardMessage(variantIndex)} 💚`,
+    "🎁 A RS9 e a Maizum prepararam um presente para a família. Toque no botão para receber!",
+  ].join("\n\n");
 }

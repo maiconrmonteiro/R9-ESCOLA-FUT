@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { withDeliveryStages } from "@/lib/whatsapp/delivery-stages";
 
 const telefone = z.string().trim().regex(/^\+?[\d ().-]+$/)
   .transform(value => value.replace(/\D/g, ""))
@@ -44,5 +45,5 @@ export async function GET(request: Request) {
     .eq("batch_id", id!).order("id");
   if (error) return Response.json({ erro: "Falha na consulta." }, { status: 503 });
   if (!data.length) return Response.json({ erro: "Lote não encontrado." }, { status: 404 });
-  return Response.json({ loteId: id, mensagens: data }, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json({ loteId: id, mensagens: await withDeliveryStages(data) }, { headers: { "Cache-Control": "private, no-store" } });
 }

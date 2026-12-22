@@ -1,17 +1,15 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { sendImage } from "@/lib/whatsapp/send";
-import { renderBirthdayCardBase64 } from "@/lib/whatsapp/birthday-card";
+import { sendBirthdayInvitation } from "@/lib/whatsapp/birthday-gifts";
 import {
   birthdayAgeIfToday,
-  buildBirthdayMessage,
   normalizeBrazilianPhone,
   pickBirthdayVariantIndex,
   todayInSaoPaulo,
 } from "@/lib/whatsapp/birthdays";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 type AthleteRow = {
   id: string;
@@ -148,13 +146,7 @@ export async function GET(request: Request) {
     attempted++;
 
     const variantIndex = pickBirthdayVariantIndex(athlete.id, today.year);
-    const caption = buildBirthdayMessage(athlete.athlete_name, athlete.guardian_name, age, variantIndex);
-    const image = await renderBirthdayCardBase64({
-      athleteName: athlete.athlete_name,
-      age,
-      variantIndex,
-    });
-    const result = await sendImage({ instance, token, clientToken }, phone, image, caption, 1);
+    const result = await sendBirthdayInvitation({ instance, token, clientToken }, phone, athlete.athlete_name, athlete.guardian_name, age, variantIndex);
     const finalStatus = result.status === "pending" ? "failed" : result.status;
 
     await db

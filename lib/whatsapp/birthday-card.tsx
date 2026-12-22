@@ -668,11 +668,7 @@ export async function renderPartnershipBannerResponse() {
             color: "#d4e7e1",
           }}
         >
-          <span>CUPOM RS9</span>
-          <span style={{ color: "#ffd767" }}>•</span>
-          <span>10% OFF EM SALGADOS CONGELADOS</span>
-          <span style={{ color: "#ffd767" }}>•</span>
-          <span style={{ color: "#ffd767" }}>WWW.CARDAPIOZUM.COM.BR</span>
+          <span>FELIZ SEMANA DE ANIVERSÁRIO!</span>
         </div>
       </div>
     ),

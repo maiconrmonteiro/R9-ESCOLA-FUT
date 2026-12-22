@@ -1,16 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import {
-  renderBirthdayCardBase64,
   renderBirthdayCardResponse,
-  renderPartnershipBannerBase64,
   renderPartnershipBannerResponse,
 } from "@/lib/whatsapp/birthday-card";
 import {
-  buildBirthdayMessage,
-  buildWeeklyBirthdayMessage,
   normalizeBrazilianPhone,
 } from "@/lib/whatsapp/birthdays";
-import { sendImage } from "@/lib/whatsapp/send";
+import { deliveryDatabase, sendBirthdayInvitation } from "@/lib/whatsapp/birthday-gifts";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -30,6 +26,13 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const tipo = searchParams.get("tipo");
+  if (searchParams.get("entregas") === "1") {
+    const query = deliveryDatabase().from("whatsapp_birthday_delivery").select("*");
+    if (tipo === "dia" || tipo === "semanal") query.eq("campaign", tipo);
+    const { data, error } = await query.order("created_at", { ascending: false }).limit(30);
+    if (error) return Response.json({ erro: "Acompanhamento indisponível. Confira a migração de entregas no Supabase." }, { status: 503 });
+    return Response.json(data, { headers: { "Cache-Control": "private, no-store" } });
+  }
 
   if (tipo === "semanal") {
     const response = await renderPartnershipBannerResponse();
@@ -81,17 +84,9 @@ export async function POST(request: Request) {
   const parsedVariant = Number(body?.variacao);
   const variantIndex = Number.isFinite(parsedVariant) ? Math.floor(parsedVariant) : 0;
 
-  const image =
-    tipo === "semanal"
-      ? await renderPartnershipBannerBase64()
-      : await renderBirthdayCardBase64({ athleteName, age, variantIndex });
-
-  const caption =
-    tipo === "semanal"
-      ? buildWeeklyBirthdayMessage(athleteName, guardianName, age, "quinta-feira", "25/12", variantIndex)
-      : buildBirthdayMessage(athleteName, guardianName, age, variantIndex);
-
-  const result = await sendImage({ instance, token, clientToken }, phone, image, caption, 1);
+  const config = { instance, token, clientToken };
+  const upcoming = tipo === "semanal" ? { weekdayLabel: "quinta-feira", dateLabel: "25/12" } : undefined;
+  const result = await sendBirthdayInvitation(config, phone, athleteName, guardianName, age, variantIndex, upcoming, true);
 
   if (result.status !== "accepted") {
     return Response.json(

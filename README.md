@@ -36,11 +36,22 @@ O painel pode criar lotes com a sessão administrativa usando `POST /api/whatsap
 }
 ```
 
-Consulte `GET /api/whatsapp/lotes?loteId=<UUID>` com a mesma sessão administrativa. Cada destinatário tem um estado: `pending` (na fila), `sending` (reservado), `accepted` (Z-API retornou o ID da mensagem), `failed` (recusado) ou `review` (resultado incerto). A confirmação de entrega ao telefone depende de um webhook e está fora desta implementação.
+Consulte `GET /api/whatsapp/lotes?loteId=<UUID>` com a mesma sessão administrativa. Cada destinatário tem um estado: `pending` (na fila), `sending` (reservado), `accepted` (Z-API retornou o ID da mensagem), `failed` (recusado) ou `review` (resultado incerto). O campo `stage` traz a confirmação do WhatsApp: 1 enviada, 2 entregue, 3 lida. Ele depende do webhook de status da Z-API, descrito abaixo.
 
 Agende `GET /api/cron/whatsapp` a cada minuto, com o cabeçalho `Authorization: Bearer <CRON_SECRET>`. Na Vercel Pro ou Enterprise, incorpore [a configuração de cron](docs/vercel-cron.example.json) ao `vercel.json`. Em desenvolvimento ou em hospedagem com agendador externo, use a mesma rota. Para pausar, desative o agendamento.
 
 Cada execução reserva no máximo um envio. A reserva e o intervalo mínimo de 60 segundos são compartilhados entre todos os lotes. Com HTTP 429, o envio volta à fila com espera progressiva e respeita o prazo indicado pela Z-API, até cinco tentativas. Uma reserva interrompida por mais de dois minutos passa para `review` na próxima execução. Confira esses casos na instância antes de criar outro disparo.
+
+### Mensagens de aniversário
+
+Aplique, em ordem, as migrations `202612220003` a `202612220007`. O [vercel.json](vercel.json) agenda o envio diário (`/api/cron/aniversariantes`) e o aviso de segunda-feira (`/api/cron/aniversariantes-semana`).
+
+Cada família recebe um convite com imagem e o botão "Quero receber presente". O cupom é enviado quando o responsável toca no botão. Defina `Z_API_WEBHOOK_SECRET` com um segredo aleatório e cadastre na instância da Z-API:
+
+- Ao receber: `https://<domínio>/api/whatsapp/recebido?token=<Z_API_WEBHOOK_SECRET>`
+- Status da mensagem: `https://<domínio>/api/whatsapp/status?token=<Z_API_WEBHOOK_SECRET>`
+
+`NEXT_PUBLIC_SITE_URL` precisa ser o endereço HTTPS público, pois a Z-API busca a imagem nele. O painel de comunicados mostra se o convite e o cupom foram enviados, entregues e lidos.
 
 ### Aplicativo
 
