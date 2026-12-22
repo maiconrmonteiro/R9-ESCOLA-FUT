@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, CalendarRange, ChevronDown, ClipboardCheck, LayoutDashboard, LogOut, UsersRound } from "lucide-react";
+import { CalendarCheck, CalendarRange, ChevronDown, ClipboardCheck, LayoutDashboard, LogOut, MessageSquareText, UsersRound } from "lucide-react";
 import { logout } from "@/app/admin/actions";
 
 const links = [
@@ -10,6 +10,7 @@ const links = [
   { href: "/admin/inscricoes", label: "Inscrições", icon: UsersRound },
   { href: "/admin/turmas", label: "Turmas", icon: CalendarRange },
   { href: "/admin/chamadas", label: "Chamadas", icon: CalendarCheck },
+  { href: "/admin/comunicados", label: "Avisos", icon: MessageSquareText },
 ];
 
 export function AdminNavLinks() {

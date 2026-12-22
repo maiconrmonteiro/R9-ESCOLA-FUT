@@ -1,0 +1,747 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock3,
+  MessageSquareText,
+  RefreshCw,
+  Search,
+  Send,
+  UsersRound,
+  X,
+} from "lucide-react";
+import { titleCase } from "@/lib/utils";
+import styles from "@/app/admin/(protected)/comunicados/comunicados.module.css";
+
+export type BroadcastClass = {
+  id: string;
+  name: string;
+  shift: string;
+  training_days: string;
+};
+
+export type BroadcastAthlete = {
+  id: string;
+  athlete_name: string;
+  guardian_name: string;
+  guardian_phone: string;
+  class_id: string | null;
+};
+
+export type QueueItemRow = {
+  phone: string;
+  status: "pending" | "sending" | "accepted" | "failed" | "review";
+  attempts: number;
+  provider_id: string | null;
+  detail: string | null;
+};
+
+export type BatchRow = {
+  id: string;
+  message: string;
+  created_at: string;
+  items: QueueItemRow[];
+};
+
+type Props = {
+  classes: BroadcastClass[];
+  athletes: BroadcastAthlete[];
+  initialBatches: BatchRow[];
+  isConfigured: boolean;
+};
+
+type Mode = "all" | "classes" | "manual" | "custom";
+
+const TEMPLATES = [
+  {
+    label: "Lembrete de treino",
+    text: "Olá! Lembrando que hoje temos treino normal na Escola de Futebol RS9. Pedimos que cheguem com 10 minutos de antecedência e tragam garrafa de água. ⚽",
+  },
+  {
+    label: "Treino suspenso (chuva)",
+    text: "Olá, responsáveis! Informamos que o treino de hoje na Escola de Futebol RS9 está suspenso devido às condições climáticas. Em caso de dúvidas, estamos à disposição.",
+  },
+  {
+    label: "Comunicado geral",
+    text: "Olá, família RS9! Passando para compartilhar um aviso importante da Escola de Futebol RS9:\n\n",
+  },
+];
+
+function normalizePhone(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || !/^\+?[\d ().-]+$/.test(trimmed)) return null;
+  const digits = trimmed.replace(/\D/g, "");
+  const normalized = digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
+  return /^55[1-9]\d{9,10}$/.test(normalized) ? normalized : null;
+}
+
+function formatPhone(normalized: string) {
+  const local = normalized.startsWith("55") ? normalized.slice(2) : normalized;
+  if (local.length === 11) return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+  if (local.length === 10) return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+  return normalized;
+}
+
+function formatDateTime(value: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+function statusLabel(status: QueueItemRow["status"]) {
+  switch (status) {
+    case "pending":
+      return { label: "Na fila", className: styles.stPending };
+    case "sending":
+      return { label: "Enviando", className: styles.stSending };
+    case "accepted":
+      return { label: "Enviado", className: styles.stAccepted };
+    case "failed":
+      return { label: "Falhou", className: styles.stFailed };
+    case "review":
+      return { label: "Conferir", className: styles.stReview };
+  }
+}
+
+export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfigured }: Props) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [mode, setMode] = useState<Mode>("classes");
+  const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
+  const [selectedAthleteIds, setSelectedAthleteIds] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
+  const [extraPhonesText, setExtraPhonesText] = useState("");
+  const [message, setMessage] = useState("");
+  const [draftBatchId, setDraftBatchId] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const [batches, setBatches] = useState<BatchRow[]>(initialBatches);
+  const [openBatchId, setOpenBatchId] = useState<string | null>(initialBatches[0]?.id ?? null);
+  const [refreshingId, setRefreshingId] = useState<string | null>(null);
+
+  const classMap = useMemo(
+    () => new Map(classes.map((item) => [item.id, `${item.name} — ${item.shift}`])),
+    [classes]
+  );
+
+  const phoneOwners = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const athlete of athletes) {
+      const normalized = normalizePhone(athlete.guardian_phone);
+      if (!normalized) continue;
+      const list = map.get(normalized) ?? [];
+      list.push(`${titleCase(athlete.guardian_name)} (${titleCase(athlete.athlete_name)})`);
+      map.set(normalized, list);
+    }
+    return map;
+  }, [athletes]);
+
+  const filteredAthletes = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    if (!term) return athletes;
+    return athletes.filter((athlete) =>
+      athlete.athlete_name.toLocaleLowerCase("pt-BR").includes(term)
+      || athlete.guardian_name.toLocaleLowerCase("pt-BR").includes(term)
+      || athlete.guardian_phone.includes(term)
+    );
+  }, [athletes, search]);
+
+  const targetAthletes = useMemo(() => {
+    if (mode === "all") return athletes;
+    if (mode === "classes") {
+      if (selectedClassIds.length === 0) return [];
+      const set = new Set(selectedClassIds);
+      return athletes.filter((athlete) =>
+        athlete.class_id ? set.has(athlete.class_id) : set.has("__none__")
+      );
+    }
+    if (mode === "manual") {
+      const set = new Set(selectedAthleteIds);
+      return athletes.filter((athlete) => set.has(athlete.id));
+    }
+    return [];
+  }, [mode, athletes, selectedClassIds, selectedAthleteIds]);
+
+  const recipientSummary = useMemo(() => {
+    const valid = new Set<string>();
+    const invalidNames: string[] = [];
+    const invalidManual: string[] = [];
+
+    for (const athlete of targetAthletes) {
+      const normalized = normalizePhone(athlete.guardian_phone);
+      if (normalized) valid.add(normalized);
+      else invalidNames.push(titleCase(athlete.athlete_name));
+    }
+
+    const extraTokens = extraPhonesText
+      .split(/[\n,;]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    for (const token of extraTokens) {
+      const normalized = normalizePhone(token);
+      if (normalized) valid.add(normalized);
+      else invalidManual.push(token);
+    }
+
+    return {
+      phones: [...valid],
+      invalidNames,
+      invalidManual,
+    };
+  }, [targetAthletes, extraPhonesText]);
+
+  const unlinkedCount = useMemo(
+    () => athletes.filter((athlete) => !athlete.class_id).length,
+    [athletes]
+  );
+
+  function toggleClass(id: string) {
+    setDraftBatchId(null);
+    setSelectedClassIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
+  function toggleAthlete(id: string) {
+    setDraftBatchId(null);
+    setSelectedAthleteIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
+  function selectFilteredAthletes() {
+    setDraftBatchId(null);
+    const ids = new Set(selectedAthleteIds);
+    for (const athlete of filteredAthletes) ids.add(athlete.id);
+    setSelectedAthleteIds([...ids]);
+  }
+
+  function clearSelectedAthletes() {
+    setDraftBatchId(null);
+    setSelectedAthleteIds([]);
+  }
+
+  function openConfirmation() {
+    setError("");
+    setSuccess("");
+    if (!message.trim()) {
+      setError("Escreva a mensagem antes de enviar.");
+      return;
+    }
+    if (recipientSummary.invalidManual.length > 0) {
+      setError(`Número(s) avulso(s) inválido(s): ${recipientSummary.invalidManual.join(", ")}. Informe com DDD.`);
+      return;
+    }
+    if (recipientSummary.phones.length === 0) {
+      setError("Selecione pelo menos um destinatário com telefone válido.");
+      return;
+    }
+    if (recipientSummary.phones.length > 500) {
+      setError("Cada lote aceita no máximo 500 destinatários.");
+      return;
+    }
+    dialogRef.current?.showModal();
+  }
+
+  async function confirmSend() {
+    dialogRef.current?.close();
+    setSending(true);
+    setError("");
+    setSuccess("");
+
+    const loteId = draftBatchId ?? crypto.randomUUID();
+    setDraftBatchId(loteId);
+    const trimmedMessage = message.trim();
+
+    try {
+      const response = await fetch("/api/whatsapp/lotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          loteId,
+          mensagem: trimmedMessage,
+          telefones: recipientSummary.phones,
+        }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(body?.erro ?? "Não foi possível registrar o lote na fila.");
+        return;
+      }
+
+      const newBatch: BatchRow = {
+        id: loteId,
+        message: trimmedMessage,
+        created_at: new Date().toISOString(),
+        items: recipientSummary.phones.map((phone) => ({
+          phone,
+          status: "pending",
+          attempts: 0,
+          provider_id: null,
+          detail: null,
+        })),
+      };
+
+      setBatches((prev) => [newBatch, ...prev.filter((item) => item.id !== loteId)]);
+      setOpenBatchId(loteId);
+      setDraftBatchId(null);
+      setMessage("");
+      setExtraPhonesText("");
+      setSuccess(
+        `Lote enfileirado com ${recipientSummary.phones.length} destinatário(s)! O envio acontece automaticamente em ritmo de 1 mensagem por minuto.`
+      );
+    } catch {
+      setError("Falha de conexão ao enfileirar o lote. Tente novamente.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function refreshBatch(batchId: string) {
+    setRefreshingId(batchId);
+    try {
+      const response = await fetch(`/api/whatsapp/lotes?loteId=${encodeURIComponent(batchId)}`, {
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const body = await response.json();
+      if (Array.isArray(body?.mensagens)) {
+        setBatches((prev) =>
+          prev.map((batch) =>
+            batch.id === batchId ? { ...batch, items: body.mensagens as QueueItemRow[] } : batch
+          )
+        );
+      }
+    } finally {
+      setRefreshingId(null);
+    }
+  }
+
+  const openBatchHasActive = useMemo(() => {
+    const active = batches.find((batch) => batch.id === openBatchId);
+    if (!active) return false;
+    return active.items.some((item) => item.status === "pending" || item.status === "sending");
+  }, [batches, openBatchId]);
+
+  useEffect(() => {
+    if (!openBatchId || !openBatchHasActive) return;
+    const timer = setInterval(() => {
+      void refreshBatch(openBatchId);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [openBatchId, openBatchHasActive]);
+
+  return (
+    <>
+      {!isConfigured && (
+        <div className={styles.warningBanner} role="alert">
+          <AlertTriangle size={20} />
+          <div>
+            <strong>Configuração de envio incompleta neste ambiente.</strong> Verifique se as variáveis{" "}
+            <code>Z_API_INSTANCE_ID</code>, <code>Z_API_TOKEN</code>, <code>Z_API_CLIENT_TOKEN</code>,{" "}
+            <code>SUPABASE_SERVICE_ROLE_KEY</code> e <code>CRON_SECRET</code> estão cadastradas.
+          </div>
+        </div>
+      )}
+
+      <div className={styles.layout}>
+        <section className={styles.panel}>
+          <div className={styles.panelHead}>
+            <div>
+              <p className="section-kicker">Novo disparo</p>
+              <h2>Escolher destinatários e mensagem</h2>
+            </div>
+          </div>
+
+          <div className={styles.modeTabs} role="tablist" aria-label="Modo de seleção de destinatários">
+            <button
+              type="button"
+              className={`${styles.modeTab} ${mode === "classes" ? styles.modeTabActive : ""}`}
+              onClick={() => { setMode("classes"); setDraftBatchId(null); }}
+            >
+              <UsersRound size={15} /> Por turma
+            </button>
+            <button
+              type="button"
+              className={`${styles.modeTab} ${mode === "all" ? styles.modeTabActive : ""}`}
+              onClick={() => { setMode("all"); setDraftBatchId(null); }}
+            >
+              Todos ativos ({athletes.length})
+            </button>
+            <button
+              type="button"
+              className={`${styles.modeTab} ${mode === "manual" ? styles.modeTabActive : ""}`}
+              onClick={() => { setMode("manual"); setDraftBatchId(null); }}
+            >
+              Selecionar atletas
+            </button>
+            <button
+              type="button"
+              className={`${styles.modeTab} ${mode === "custom" ? styles.modeTabActive : ""}`}
+              onClick={() => { setMode("custom"); setDraftBatchId(null); }}
+            >
+              Número avulso / teste
+            </button>
+          </div>
+
+          {mode === "classes" && (
+            <div className={styles.classChips}>
+              {classes.map((item) => {
+                const count = athletes.filter((athlete) => athlete.class_id === item.id).length;
+                const active = selectedClassIds.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`${styles.classChip} ${active ? styles.classChipActive : ""}`}
+                    onClick={() => toggleClass(item.id)}
+                  >
+                    {item.name} — {item.shift} <small>({count})</small>
+                  </button>
+                );
+              })}
+              {unlinkedCount > 0 && (
+                <button
+                  type="button"
+                  className={`${styles.classChip} ${selectedClassIds.includes("__none__") ? styles.classChipActive : ""}`}
+                  onClick={() => toggleClass("__none__")}
+                >
+                  Sem turma <small>({unlinkedCount})</small>
+                </button>
+              )}
+              {classes.length === 0 && (
+                <p className={styles.compactEmpty}>Nenhuma turma cadastrada.</p>
+              )}
+            </div>
+          )}
+
+          {mode === "manual" && (
+            <div>
+              <div className={styles.searchRow}>
+                <div className={styles.searchWrap}>
+                  <Search size={16} />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Buscar atleta, responsável ou telefone..."
+                  />
+                </div>
+                <button type="button" className={styles.inlineAction} onClick={selectFilteredAthletes}>
+                  Marcar visíveis
+                </button>
+                <button type="button" className={styles.inlineAction} onClick={clearSelectedAthletes}>
+                  Limpar
+                </button>
+              </div>
+              <div className={styles.recipientList}>
+                {filteredAthletes.map((athlete) => {
+                  const normalized = normalizePhone(athlete.guardian_phone);
+                  const checked = selectedAthleteIds.includes(athlete.id);
+                  return (
+                    <label key={athlete.id} className={styles.recipientItem}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleAthlete(athlete.id)}
+                      />
+                      <div className={styles.recipientInfo}>
+                        <strong>{titleCase(athlete.athlete_name)}</strong>
+                        <small>
+                          Resp.: {titleCase(athlete.guardian_name)} ·{" "}
+                          {athlete.class_id ? classMap.get(athlete.class_id) ?? "Turma" : "Sem turma"}
+                        </small>
+                      </div>
+                      <span className={`${styles.phonePill} ${!normalized ? styles.phoneInvalid : ""}`}>
+                        {normalized ? formatPhone(normalized) : "Sem WhatsApp válido"}
+                      </span>
+                    </label>
+                  );
+                })}
+                {filteredAthletes.length === 0 && (
+                  <div className={styles.compactEmpty}>Nenhum atleta encontrado para essa busca.</div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className={styles.manualBox}>
+            <label htmlFor="extra-phones">
+              {mode === "custom"
+                ? "Telefones com DDD (um por linha ou separados por vírgula)"
+                : "Adicionar número extra / teste (opcional)"}
+            </label>
+            <input
+              id="extra-phones"
+              className="search-input"
+              value={extraPhonesText}
+              onChange={(event) => {
+                setExtraPhonesText(event.target.value);
+                setDraftBatchId(null);
+              }}
+              placeholder="Ex.: (11) 99999-0000"
+            />
+            <small>
+              Números repetidos (como irmãos com o mesmo responsável) recebem a mensagem apenas uma vez.
+            </small>
+          </div>
+
+          <div className={styles.summaryStrip}>
+            <span>
+              <strong>{recipientSummary.phones.length}</strong> WhatsApp(s) único(s) selecionado(s)
+              {recipientSummary.invalidNames.length > 0 && (
+                <> · {recipientSummary.invalidNames.length} sem número válido ignorado(s)</>
+              )}
+            </span>
+            <span>
+              <Clock3 size={14} style={{ display: "inline", verticalAlign: "-2px", marginRight: 4 }} />
+              Tempo estimado:{" "}
+              <strong>
+                {recipientSummary.phones.length === 0
+                  ? "—"
+                  : `~${recipientSummary.phones.length} min`}
+              </strong>
+            </span>
+          </div>
+
+          <div className="field">
+            <label htmlFor="broadcast-message">Mensagem do comunicado</label>
+            <div className={styles.templates}>
+              {TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.label}
+                  type="button"
+                  className={styles.templateBtn}
+                  onClick={() => {
+                    setMessage(tpl.text);
+                    setDraftBatchId(null);
+                  }}
+                >
+                  {tpl.label}
+                </button>
+              ))}
+            </div>
+            <textarea
+              id="broadcast-message"
+              rows={5}
+              maxLength={4096}
+              value={message}
+              onChange={(event) => {
+                setMessage(event.target.value);
+                setDraftBatchId(null);
+              }}
+              placeholder="Digite o comunicado que será enviado aos responsáveis..."
+            />
+            <div className={styles.charRow}>
+              <span>Envio seguro pela fila: 1 mensagem por minuto.</span>
+              <span>{message.length} / 4096</span>
+            </div>
+          </div>
+
+          {error && (
+            <div className={`${styles.feedback} ${styles.feedbackError}`} role="alert">
+              {error}
+            </div>
+          )}
+          {success && (
+            <div className={`${styles.feedback} ${styles.feedbackSuccess}`} role="status">
+              {success}
+            </div>
+          )}
+
+          <div className={styles.submitRow}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={sending}
+              onClick={openConfirmation}
+            >
+              <Send size={17} /> {sending ? "Enfileirando..." : "Colocar na fila de envio"}
+            </button>
+          </div>
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHead}>
+            <div>
+              <p className="section-kicker">Acompanhamento</p>
+              <h2>Lotes recentes</h2>
+            </div>
+            {openBatchId && (
+              <button
+                type="button"
+                className={styles.inlineAction}
+                disabled={refreshingId === openBatchId}
+                onClick={() => refreshBatch(openBatchId)}
+              >
+                <RefreshCw
+                  size={13}
+                  style={{
+                    display: "inline",
+                    verticalAlign: "-2px",
+                    marginRight: 5,
+                    animation: refreshingId === openBatchId ? "spin 0.9s linear infinite" : undefined,
+                  }}
+                />
+                Atualizar
+              </button>
+            )}
+          </div>
+
+          {batches.length === 0 ? (
+            <div className={styles.compactEmpty}>
+              <MessageSquareText size={26} style={{ margin: "0 auto 10px", opacity: 0.45 }} />
+              <p style={{ margin: 0 }}>Nenhum lote de WhatsApp enviado ainda.</p>
+            </div>
+          ) : (
+            <div className={styles.batchList}>
+              {batches.map((batch) => {
+                const isOpen = openBatchId === batch.id;
+                const total = batch.items.length;
+                const accepted = batch.items.filter((item) => item.status === "accepted").length;
+                const pending = batch.items.filter((item) => item.status === "pending").length;
+                const sendingCount = batch.items.filter((item) => item.status === "sending").length;
+                const failed = batch.items.filter((item) => item.status === "failed").length;
+                const review = batch.items.filter((item) => item.status === "review").length;
+                const done = accepted + failed + review;
+                const progress = total > 0 ? Math.round((done / total) * 100) : 0;
+
+                return (
+                  <article
+                    key={batch.id}
+                    className={`${styles.batchCard} ${isOpen ? styles.batchCardActive : ""}`}
+                  >
+                    <button
+                      type="button"
+                      className={styles.batchHeader}
+                      onClick={() => {
+                        const next = isOpen ? null : batch.id;
+                        setOpenBatchId(next);
+                        if (next) void refreshBatch(next);
+                      }}
+                    >
+                      <div className={styles.batchTop}>
+                        <span className={styles.batchDate}>{formatDateTime(batch.created_at)}</span>
+                        <span className={styles.batchDate}>
+                          {done}/{total} processado(s)
+                        </span>
+                      </div>
+                      <p className={styles.batchMessage}>{batch.message}</p>
+                      <div className={styles.progressTrack}>
+                        <div className={styles.progressFill} style={{ width: `${progress}%` }} />
+                      </div>
+                      <div className={styles.batchCounts}>
+                        {accepted > 0 && (
+                          <span className={`${styles.miniBadge} ${styles.stAccepted}`}>
+                            <CheckCircle2 size={11} /> {accepted} enviado(s)
+                          </span>
+                        )}
+                        {pending > 0 && (
+                          <span className={`${styles.miniBadge} ${styles.stPending}`}>
+                            {pending} na fila
+                          </span>
+                        )}
+                        {sendingCount > 0 && (
+                          <span className={`${styles.miniBadge} ${styles.stSending}`}>
+                            {sendingCount} enviando
+                          </span>
+                        )}
+                        {failed > 0 && (
+                          <span className={`${styles.miniBadge} ${styles.stFailed}`}>
+                            {failed} falhou
+                          </span>
+                        )}
+                        {review > 0 && (
+                          <span className={`${styles.miniBadge} ${styles.stReview}`}>
+                            {review} conferir
+                          </span>
+                        )}
+                      </div>
+                    </button>
+
+                    {isOpen && (
+                      <div className={styles.batchDetails}>
+                        <div className={styles.detailBar}>
+                          <span>Destinatários deste lote</span>
+                          <span>{openBatchHasActive ? "Atualiza a cada 15s" : "Finalizado"}</span>
+                        </div>
+                        <div className={styles.queueItems}>
+                          {batch.items.map((item) => {
+                            const badge = statusLabel(item.status);
+                            const owners = phoneOwners.get(item.phone);
+                            return (
+                              <div key={item.phone} className={styles.queueItem}>
+                                <div className={styles.queueItemMeta}>
+                                  <strong>{owners ? owners.join(", ") : formatPhone(item.phone)}</strong>
+                                  <small>
+                                    {formatPhone(item.phone)}
+                                    {item.detail ? ` · ${item.detail}` : ""}
+                                  </small>
+                                </div>
+                                <span className={`${styles.miniBadge} ${badge.className}`}>
+                                  {badge.label}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <dialog ref={dialogRef} className={styles.modal}>
+        <div className={styles.modalPanel}>
+          <div className={styles.modalHead}>
+            <div>
+              <p className="eyebrow" style={{ margin: 0 }}>Confirmar disparo</p>
+              <h3>Colocar comunicado na fila?</h3>
+            </div>
+            <button
+              type="button"
+              className={styles.modalClose}
+              aria-label="Fechar"
+              onClick={() => dialogRef.current?.close()}
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className={styles.modalPreview}>{message.trim()}</div>
+
+          <p className={styles.modalMeta}>
+            Esta mensagem será enfileirada para{" "}
+            <strong>{recipientSummary.phones.length} número(s) único(s)</strong> e disparada
+            automaticamente em ritmo de <strong>1 envio por minuto</strong> (tempo estimado:{" "}
+            ~{recipientSummary.phones.length} min).
+          </p>
+
+          <div className={styles.modalActions}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => dialogRef.current?.close()}
+            >
+              Cancelar
+            </button>
+            <button type="button" className="btn btn-primary" onClick={confirmSend}>
+              <Send size={16} /> Confirmar envio
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}

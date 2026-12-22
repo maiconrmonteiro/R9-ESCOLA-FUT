@@ -22,6 +22,28 @@ Aplicativo Next.js para inscrição pública e gestão administrativa de atletas
 
 ## Executar
 
+### Fila de WhatsApp
+
+Aplique `supabase/migrations/202612220001_whatsapp_queue.sql` no banco da escola depois das migrations existentes. Configure no ambiente do servidor as variáveis de [.env.example](.env.example) para a instância da RS9. `Z_API_CLIENT_TOKEN` é o token de segurança da conta. `SUPABASE_SERVICE_ROLE_KEY` é a chave privada do projeto da escola e `CRON_SECRET` é um segredo aleatório exclusivo do agendador.
+
+O painel pode criar lotes com a sessão administrativa usando `POST /api/whatsapp/lotes` e JSON como o exemplo abaixo. Gere um UUID por disparo e reutilize o mesmo UUID ao repetir uma requisição interrompida. Cada lote aceita até 500 números brasileiros com DDD e uma mensagem de até 4.096 caracteres. Números repetidos no lote recebem uma única mensagem.
+
+```json
+{
+  "loteId": "b308fb12-c8c9-41b3-a84e-2d92fba95755",
+  "mensagem": "Lembrete da escola de futebol.",
+  "telefones": ["(11) 99999-0000"]
+}
+```
+
+Consulte `GET /api/whatsapp/lotes?loteId=<UUID>` com a mesma sessão administrativa. Cada destinatário tem um estado: `pending` (na fila), `sending` (reservado), `accepted` (Z-API retornou o ID da mensagem), `failed` (recusado) ou `review` (resultado incerto). A confirmação de entrega ao telefone depende de um webhook e está fora desta implementação.
+
+Agende `GET /api/cron/whatsapp` a cada minuto, com o cabeçalho `Authorization: Bearer <CRON_SECRET>`. Na Vercel Pro ou Enterprise, incorpore [a configuração de cron](docs/vercel-cron.example.json) ao `vercel.json`. Em desenvolvimento ou em hospedagem com agendador externo, use a mesma rota. Para pausar, desative o agendamento.
+
+Cada execução reserva no máximo um envio. A reserva e o intervalo mínimo de 60 segundos são compartilhados entre todos os lotes. Com HTTP 429, o envio volta à fila com espera progressiva e respeita o prazo indicado pela Z-API, até cinco tentativas. Uma reserva interrompida por mais de dois minutos passa para `review` na próxima execução. Confira esses casos na instância antes de criar outro disparo.
+
+### Aplicativo
+
 ```bash
 npm install
 npm run dev
