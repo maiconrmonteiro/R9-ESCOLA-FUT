@@ -10,26 +10,49 @@ type CardInput = {
   variantIndex?: number;
 };
 
-let cachedLogos: Promise<{ rs9: string; maizum: string }> | null = null;
+type LoadedAssets = {
+  bg: string;
+  rs9: string;
+  maizum: string;
+  barlowExtraBold: Buffer;
+  barlowBlackItalic: Buffer;
+  poppinsSemiBold: Buffer;
+  poppinsExtraBold: Buffer;
+};
 
-function loadLogos() {
-  if (!cachedLogos) {
-    cachedLogos = Promise.all([
-      readFile(path.join(process.cwd(), "public", "logo-rs9.png")),
-      readFile(path.join(process.cwd(), "public", "maizum-oficial.png")),
-    ]).then(([rs9Buf, maizumBuf]) => ({
+let cachedAssets: Promise<LoadedAssets> | null = null;
+
+function loadAssets() {
+  if (!cachedAssets) {
+    const pub = (file: string) => path.join(process.cwd(), "public", file);
+    const font = (file: string) => path.join(process.cwd(), "lib", "whatsapp", "fonts", file);
+
+    cachedAssets = Promise.all([
+      readFile(pub("aniversario-bg.jpg")),
+      readFile(pub("logo-rs9.png")),
+      readFile(pub("maizum-oficial.png")),
+      readFile(font("BarlowCondensed-ExtraBold.ttf")),
+      readFile(font("BarlowCondensed-BlackItalic.ttf")),
+      readFile(font("Poppins-SemiBold.ttf")),
+      readFile(font("Poppins-ExtraBold.ttf")),
+    ]).then(([bgBuf, rs9Buf, maizumBuf, barlowExtraBold, barlowBlackItalic, poppinsSemiBold, poppinsExtraBold]) => ({
+      bg: `data:image/jpeg;base64,${bgBuf.toString("base64")}`,
       rs9: `data:image/png;base64,${rs9Buf.toString("base64")}`,
       maizum: `data:image/png;base64,${maizumBuf.toString("base64")}`,
+      barlowExtraBold,
+      barlowBlackItalic,
+      poppinsSemiBold,
+      poppinsExtraBold,
     }));
   }
-  return cachedLogos;
+  return cachedAssets;
 }
 
 function nameFontSize(name: string) {
-  if (name.length <= 16) return 66;
-  if (name.length <= 24) return 56;
-  if (name.length <= 34) return 46;
-  return 38;
+  if (name.length <= 14) return 86;
+  if (name.length <= 22) return 72;
+  if (name.length <= 30) return 60;
+  return 48;
 }
 
 export async function renderBirthdayCardResponse({
@@ -37,8 +60,8 @@ export async function renderBirthdayCardResponse({
   age,
   variantIndex = 0,
 }: CardInput) {
-  const { rs9, maizum } = await loadLogos();
-  const formattedName = titleCase(athleteName);
+  const assets = await loadAssets();
+  const formattedName = titleCase(athleteName).toUpperCase();
   const message = getBirthdayCardMessage(variantIndex);
   const showAge = typeof age === "number" && age > 0 && age < 120;
 
@@ -51,118 +74,216 @@ export async function renderBirthdayCardResponse({
           display: "flex",
           position: "relative",
           flexDirection: "column",
-          background: "linear-gradient(145deg, #031e19 0%, #052e27 45%, #0b4f40 100%)",
-          padding: 46,
-          fontFamily: "sans-serif",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "46px 56px 40px",
+          fontFamily: "Poppins",
           color: "#ffffff",
           overflow: "hidden",
+          backgroundColor: "#04241d",
         }}
       >
-        {/* Brilho dourado superior direito */}
-        <div
+        {/* Fundo artístico de estádio RS9 */}
+        <img
+          src={assets.bg}
+          alt=""
+          width={1080}
+          height={1080}
           style={{
             position: "absolute",
-            top: -150,
-            right: -130,
-            width: 520,
-            height: 520,
-            borderRadius: 999,
-            background: "radial-gradient(circle, rgba(245, 194, 66, 0.28) 0%, rgba(245, 194, 66, 0) 70%)",
-          }}
-        />
-        {/* Brilho esmeralda inferior esquerdo */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: -160,
-            left: -140,
-            width: 500,
-            height: 500,
-            borderRadius: 999,
-            background: "radial-gradient(circle, rgba(18, 128, 99, 0.32) 0%, rgba(18, 128, 99, 0) 70%)",
-          }}
-        />
-        {/* Anel decorativo de campo */}
-        <div
-          style={{
-            position: "absolute",
-            top: -210,
-            left: 260,
-            width: 560,
-            height: 560,
-            borderRadius: 999,
-            border: "2px solid rgba(245, 194, 66, 0.14)",
+            top: 0,
+            left: 0,
+            width: 1080,
+            height: 1080,
           }}
         />
 
-        {/* Moldura dourada interna */}
+        {/* Vinheta leve apenas para dar contraste sem apagar os refletores e o gramado */}
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: 1080,
+            height: 1080,
+            background:
+              "radial-gradient(circle at 50% 45%, rgba(2, 22, 17, 0.36) 0%, rgba(2, 20, 16, 0.18) 65%, rgba(2, 18, 14, 0.38) 100%)",
+          }}
+        />
+
+        {/* Moldura esportiva fina dourada */}
+        <div
+          style={{
+            position: "absolute",
+            top: 24,
+            left: 24,
+            width: 1032,
+            height: 1032,
+            borderRadius: 30,
+            border: "2px solid rgba(245, 194, 66, 0.34)",
+          }}
+        />
+
+        {/* TOPO: Identidade RS9 + Título esportivo */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            justifyContent: "space-between",
             alignItems: "center",
-            width: "100%",
-            height: "100%",
-            borderRadius: 34,
-            border: "2px solid rgba(245, 194, 66, 0.42)",
-            background: "rgba(3, 30, 25, 0.44)",
-            padding: "46px 56px 40px",
             position: "relative",
+            width: "100%",
+            gap: 10,
           }}
         >
-          {/* Topo */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 16,
+            }}
+          >
+            <div style={{ width: 92, height: 2, background: "linear-gradient(90deg, rgba(245,194,66,0), #f5c242)" }} />
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Poppins",
+                fontWeight: 800,
+                fontSize: 16,
+                letterSpacing: "0.24em",
+                color: "#ffd767",
+                textShadow: "0 2px 10px rgba(0,0,0,0.7)",
+              }}
+            >
+              ESCOLA DE FUTEBOL RS9
+            </div>
+            <div style={{ width: 92, height: 2, background: "linear-gradient(90deg, #f5c242, rgba(245,194,66,0))" }} />
+          </div>
+
           <div
             style={{
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              gap: 16,
+              marginTop: 6,
             }}
           >
             <div
               style={{
                 display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "9px 24px",
-                borderRadius: 999,
-                background: "rgba(245, 194, 66, 0.16)",
-                border: "1.5px solid rgba(245, 194, 66, 0.65)",
-                color: "#ffd767",
-                fontSize: 19,
-                fontWeight: 700,
-                letterSpacing: "0.18em",
+                fontFamily: "BarlowCondensed",
+                fontStyle: "italic",
+                fontWeight: 900,
+                fontSize: 54,
+                letterSpacing: "0.16em",
+                color: "#ffffff",
+                lineHeight: 1,
+                textShadow: "0 6px 20px rgba(0,0,0,0.65)",
               }}
             >
-              <span>★</span>
-              <span>DIA DE COMEMORAR</span>
-              <span>★</span>
+              FELIZ
             </div>
-
             <div
               style={{
                 display: "flex",
-                fontSize: 64,
+                fontFamily: "BarlowCondensed",
+                fontStyle: "italic",
                 fontWeight: 900,
-                letterSpacing: "-0.02em",
-                color: "#f5c242",
-                lineHeight: 1.05,
-                textAlign: "center",
+                fontSize: 122,
+                letterSpacing: "0.02em",
+                color: "#ffd767",
+                lineHeight: 0.94,
+                textShadow: "0 12px 32px rgba(0,0,0,0.72)",
               }}
             >
-              FELIZ ANIVERSÁRIO!
+              ANIVERSÁRIO!
             </div>
           </div>
+        </div>
 
-          {/* Centro: Nome do aluno, idade e mensagem */}
+        {/* CENTRO: Nome do Atleta + Faixa Dourada de Idade + Mensagem */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            position: "relative",
+            width: "100%",
+            gap: 18,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              textAlign: "center",
+              fontFamily: "BarlowCondensed",
+              fontWeight: 800,
+              fontSize: nameFontSize(formattedName),
+              letterSpacing: "0.03em",
+              color: "#ffffff",
+              lineHeight: 1.04,
+              maxWidth: 920,
+              textShadow: "0 8px 26px rgba(0,0,0,0.72)",
+            }}
+          >
+            {formattedName}
+          </div>
+
+          {showAge && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 16,
+                padding: "10px 38px",
+                borderRadius: 14,
+                background: "linear-gradient(135deg, #e5ab1d 0%, #ffd86b 50%, #f5c242 100%)",
+                boxShadow: "0 12px 30px rgba(0,0,0,0.5)",
+                border: "2px solid #fff0b3",
+              }}
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24">
+                <path
+                  fill="#04241d"
+                  d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"
+                />
+              </svg>
+              <span
+                style={{
+                  fontFamily: "BarlowCondensed",
+                  fontStyle: "italic",
+                  fontWeight: 900,
+                  fontSize: 42,
+                  letterSpacing: "0.08em",
+                  color: "#04241d",
+                  lineHeight: 1,
+                }}
+              >
+                {`${age} ANOS`}
+              </span>
+              <svg width="24" height="24" viewBox="0 0 24 24">
+                <path
+                  fill="#04241d"
+                  d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"
+                />
+              </svg>
+            </div>
+          )}
+
           <div
             style={{
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
               width: "100%",
-              gap: 20,
+              maxWidth: 860,
+              marginTop: 6,
+              padding: "24px 38px",
+              borderRadius: 22,
+              background: "rgba(3, 27, 21, 0.78)",
+              border: "1.5px solid rgba(245, 194, 66, 0.42)",
+              boxShadow: "0 14px 36px rgba(0,0,0,0.4)",
             }}
           >
             <div
@@ -170,82 +291,42 @@ export async function renderBirthdayCardResponse({
                 display: "flex",
                 justifyContent: "center",
                 textAlign: "center",
-                fontSize: nameFontSize(formattedName),
-                fontWeight: 800,
-                color: "#ffffff",
-                lineHeight: 1.12,
-                maxWidth: 840,
-              }}
-            >
-              {formattedName}
-            </div>
-
-            {showAge && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "10px 30px",
-                  borderRadius: 999,
-                  background: "linear-gradient(135deg, #f5c242 0%, #ffd767 100%)",
-                  color: "#052e27",
-                  fontSize: 28,
-                  fontWeight: 900,
-                  letterSpacing: "0.06em",
-                }}
-              >
-                {`${age} ANOS`}
-              </div>
-            )}
-
-            <div
-              style={{
-                width: 96,
-                height: 4,
-                borderRadius: 999,
-                background: "#f5c242",
-                marginTop: 4,
-              }}
-            />
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                textAlign: "center",
-                fontSize: 28,
-                lineHeight: 1.48,
-                color: "#e2eeea",
-                maxWidth: 790,
-                fontWeight: 500,
+                fontFamily: "Poppins",
+                fontWeight: 600,
+                fontSize: 23,
+                lineHeight: 1.52,
+                color: "#eff7f4",
               }}
             >
               {message}
             </div>
           </div>
+        </div>
 
-          {/* Rodapé: Parceria Maizum + RS9 */}
+        {/* RODAPÉ: Parceria Maizum + Escola RS9 */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            position: "relative",
+            width: "100%",
+            gap: 10,
+          }}
+        >
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              width: "100%",
-              gap: 12,
+              fontFamily: "Poppins",
+              fontWeight: 800,
+              fontSize: 15,
+              letterSpacing: "0.28em",
+              color: "#ffd767",
+              textShadow: "0 3px 10px rgba(0,0,0,0.85)",
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                fontSize: 16,
-                fontWeight: 800,
-                letterSpacing: "0.22em",
-                color: "#ffd767",
-              }}
-            >
-              UM OFERECIMENTO
-            </div>
+            UM OFERECIMENTO
+          </div>
 
             <div
               style={{
@@ -253,88 +334,92 @@ export async function renderBirthdayCardResponse({
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: 36,
+                gap: 38,
                 width: "100%",
-                maxWidth: 760,
-                padding: "20px 40px",
-                borderRadius: 26,
-                background: "#ffffff",
-                border: "2.5px solid #f5c242",
+                maxWidth: 840,
+                padding: "18px 42px",
+                borderRadius: 24,
+                background: "rgba(255, 255, 255, 0.98)",
+                border: "3px solid #f5c242",
+                boxShadow: "0 18px 44px rgba(0,0,0,0.58)",
               }}
             >
               <img
-                src={maizum}
+                src={assets.maizum}
                 alt="Maizum Alimentos Congelados"
-                width={236}
-                height={115}
+                width={254}
+                height={124}
                 style={{ display: "flex" }}
               />
 
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <div style={{ width: 2, height: 32, background: "#d4e0dc" }} />
+              <span
+                style={{
+                  fontFamily: "Poppins",
+                  fontWeight: 800,
+                  fontSize: 12,
+                  letterSpacing: "0.14em",
+                  color: "#4a665f",
+                }}
+              >
+                PARCERIA
+              </span>
+              <div style={{ width: 2, height: 32, background: "#d4e0dc" }} />
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 14,
+              }}
+            >
+              <img
+                src={assets.rs9}
+                alt="Escola de Futebol RS9"
+                width={108}
+                height={108}
+                style={{ display: "flex" }}
+              />
               <div
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  alignItems: "center",
-                  gap: 6,
+                  gap: 2,
                 }}
               >
-                <div style={{ width: 2, height: 34, background: "#d6e2de" }} />
                 <span
                   style={{
-                    fontSize: 13,
+                    fontFamily: "BarlowCondensed",
                     fontWeight: 800,
-                    letterSpacing: "0.1em",
-                    color: "#57706a",
+                    fontSize: 34,
+                    letterSpacing: "0.03em",
+                    color: "#052e27",
+                    lineHeight: 1,
                   }}
                 >
-                  PARCERIA
+                  ESCOLA RS9
                 </span>
-                <div style={{ width: 2, height: 34, background: "#d6e2de" }} />
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 14,
-                }}
-              >
-                <img
-                  src={rs9}
-                  alt="Escola de Futebol RS9"
-                  width={114}
-                  height={114}
-                  style={{ display: "flex" }}
-                />
-                <div
+                <span
                   style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 2,
+                    fontFamily: "Poppins",
+                    fontWeight: 600,
+                    fontSize: 13,
+                    color: "#126953",
+                    letterSpacing: "0.04em",
                   }}
                 >
-                  <span
-                    style={{
-                      fontSize: 22,
-                      fontWeight: 900,
-                      color: "#052e27",
-                      lineHeight: 1.1,
-                    }}
-                  >
-                    ESCOLA RS9
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 700,
-                      color: "#126953",
-                      letterSpacing: "0.04em",
-                    }}
-                  >
-                    Futebol & Formação
-                  </span>
-                </div>
+                  Futebol & Formação
+                </span>
               </div>
             </div>
           </div>
@@ -344,6 +429,32 @@ export async function renderBirthdayCardResponse({
     {
       width: 1080,
       height: 1080,
+      fonts: [
+        {
+          name: "BarlowCondensed",
+          data: assets.barlowExtraBold,
+          weight: 800,
+          style: "normal",
+        },
+        {
+          name: "BarlowCondensed",
+          data: assets.barlowBlackItalic,
+          weight: 900,
+          style: "italic",
+        },
+        {
+          name: "Poppins",
+          data: assets.poppinsSemiBold,
+          weight: 600,
+          style: "normal",
+        },
+        {
+          name: "Poppins",
+          data: assets.poppinsExtraBold,
+          weight: 800,
+          style: "normal",
+        },
+      ],
     }
   );
 }
