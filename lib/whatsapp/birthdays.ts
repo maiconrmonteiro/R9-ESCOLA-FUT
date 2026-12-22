@@ -1,5 +1,13 @@
 import { titleCase } from "@/lib/utils";
 
+export const BIRTHDAY_CARD_MESSAGES = [
+  "Que este novo ciclo seja repleto de saúde, alegria, grandes amizades e muitos gols dentro e fora de campo!",
+  "Celebramos o seu dia com muito orgulho! Continue brilhando nos treinos, sonhando alto e jogando com o coração.",
+  "Parabéns por mais um ano de vida! Que nunca faltem energia, sorrisos, disciplina e vitórias na sua caminhada.",
+  "Hoje a torcida inteira vibra por você! Desejamos um ano incrível, cheio de conquistas, diversão e grandes jogadas.",
+  "Mais um ano de vida para comemorar em grande estilo! Que cada treino e cada desafio tragam ainda mais motivos para sorrir.",
+] as const;
+
 export function normalizeBrazilianPhone(raw?: string | null): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
@@ -15,7 +23,12 @@ export function todayInSaoPaulo(now = new Date()) {
   return { iso, year, month, day };
 }
 
-export function birthdayAgeIfToday(birthDate: string | null | undefined, year: number, month: number, day: number): number | null {
+export function birthdayAgeIfToday(
+  birthDate: string | null | undefined,
+  year: number,
+  month: number,
+  day: number
+): number | null {
   if (!birthDate) return null;
   const [by, bm, bd] = birthDate.split("-").map(Number);
   if (!by || !bm || !bd || bm !== month) return null;
@@ -25,20 +38,43 @@ export function birthdayAgeIfToday(birthDate: string | null | undefined, year: n
   return year - by;
 }
 
+export function pickBirthdayVariantIndex(seed: string, year: number): number {
+  let hash = year * 31;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 33 + seed.charCodeAt(i)) >>> 0;
+  }
+  return hash % BIRTHDAY_CARD_MESSAGES.length;
+}
+
 function firstName(fullName: string) {
   return titleCase(fullName).split(/\s+/)[0] || titleCase(fullName);
 }
 
-export function buildBirthdayMessage(athleteName: string, guardianName: string, age: number) {
+export function getBirthdayCardMessage(variantIndex: number) {
+  const safeIndex = ((variantIndex % BIRTHDAY_CARD_MESSAGES.length) + BIRTHDAY_CARD_MESSAGES.length) % BIRTHDAY_CARD_MESSAGES.length;
+  return BIRTHDAY_CARD_MESSAGES[safeIndex];
+}
+
+export function buildBirthdayMessage(
+  athleteName: string,
+  guardianName: string,
+  age: number,
+  variantIndex = 0
+) {
   const athleteFirst = firstName(athleteName);
   const athleteFull = titleCase(athleteName);
   const guardianFirst = firstName(guardianName);
-  const ageLabel = age > 0 ? ` de *${age} anos*` : "";
+  const agePhrase = age > 0 ? ` pelos *${age} anos*` : "";
+  const ageOf = age > 0 ? ` de *${age} anos*` : "";
+  const safeIndex = ((variantIndex % 5) + 5) % 5;
 
-  return (
-    `🎉⚽ *Feliz aniversário, ${athleteFirst}!* ⚽🎉\n\n` +
-    `Olá, ${guardianFirst}! Hoje é um dia muito especial para a família *Escola de Futebol RS9*!\n\n` +
-    `Desejamos ao(à) atleta *${athleteFull}* um feliz aniversário${ageLabel}, com muita saúde, alegria, conquistas e muitos gols dentro e fora de campo! 🥳🎂\n\n` +
-    `Um grande abraço de toda a equipe RS9! 💚💛`
-  );
+  const variations = [
+    `🎉⚽ *Feliz aniversário, ${athleteFirst}!* ⚽🎉\n\nOlá, ${guardianFirst}! Hoje é dia de festa na *Escola de Futebol RS9*!\n\nParabéns ao(à) atleta *${athleteFull}*${agePhrase}! Desejamos muita saúde, alegria, amizades e muitos gols dentro e fora de campo. 🥳🎂\n\n💛💚 _Um oferecimento *Maizum Alimentos Congelados* em parceria com a *Escola de Futebol RS9*._`,
+    `🥳🎂 *Parabéns, ${athleteFirst}!* ⚽✨\n\nOlá, ${guardianFirst}! A família *RS9* e a *Maizum* passaram aqui para comemorar o aniversário${ageOf} do(a) atleta *${athleteFull}*!\n\nQue este novo ano de vida traga ainda mais energia, sonhos realizados e momentos inesquecíveis em campo! 💚💛\n\n_Um oferecimento *Maizum Alimentos Congelados* · Parceira oficial *Escola de Futebol RS9*._`,
+    `⚽🎉 *Hoje o golaço é do(a) ${athleteFirst}!* 🎉⚽\n\nOlá, ${guardianFirst}! Queremos desejar um feliz aniversário${ageOf} para *${athleteFull}*, cheio de saúde, sorrisos, disciplina e grandes conquistas!\n\nÉ uma alegria acompanhar a evolução desse(a) craque na nossa escolinha! 🥳💚\n\n_Homenagem oferecida por *Maizum Alimentos Congelados* em parceria com a *Escola de Futebol RS9*._`,
+    `🎂💚 *Dia de celebrar o(a) ${athleteFirst}!* 💛⚽\n\nOlá, ${guardianFirst}! Hoje a torcida inteira da *Escola de Futebol RS9* vibra pelo aniversário${ageOf} de *${athleteFull}*!\n\nQue nunca faltem alegria, saúde, diversão e grandes jogadas neste novo ciclo! 🥳🎉\n\n_Um oferecimento *Maizum Alimentos Congelados* em parceria com a *Escola de Futebol RS9*._`,
+    `🌟⚽ *Feliz aniversário, ${athleteFirst}!* 🎂🥳\n\nOlá, ${guardianFirst}! Parabéns ao(à) atleta *${athleteFull}*${agePhrase}! Que cada treino, cada sorriso e cada desafio deste novo ano tragam ainda mais conquistas e felicidade!\n\nUm grande abraço de toda a nossa equipe! 💚💛\n\n_Oferecimento *Maizum Alimentos Congelados* · Em parceria com a *Escola de Futebol RS9*._`,
+  ];
+
+  return variations[safeIndex];
 }

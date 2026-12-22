@@ -6,6 +6,7 @@ import {
   type BroadcastClass,
   type QueueItemRow,
 } from "@/components/whatsapp-broadcaster";
+import { BirthdayCardPreview } from "@/components/birthday-card-preview";
 
 type RawBatch = {
   id: string;
@@ -73,6 +74,8 @@ export default async function ComunicadosPage() {
         isConfigured={isConfigured}
         isModuleActive={isModuleActive}
       />
+
+      <BirthdayCardPreview isModuleActive={isModuleActive} />
     </>
   );
 }

@@ -614,8 +614,56 @@
   font-size: 14px;
 }
 
+.birthdayPreviewGrid {
+  display: grid;
+  grid-template-columns: minmax(260px, 420px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.birthdayArtFrame {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid #d2e0db;
+  background: #052e27;
+  box-shadow: 0 16px 38px rgba(4, 45, 38, 0.14);
+}
+
+.birthdayArtFrame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.birthdayControls {
+  display: grid;
+  gap: 16px;
+}
+
+.birthdayFields {
+  display: grid;
+  grid-template-columns: 1.4fr 0.6fr 1fr;
+  gap: 12px;
+}
+
+.captionBox {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #f4f8f6;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
 @media (max-width: 1020px) {
-  .layout {
+  .layout,
+  .birthdayPreviewGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .birthdayFields {
     grid-template-columns: 1fr;
   }
 }

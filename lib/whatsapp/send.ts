@@ -1,14 +1,28 @@
 type Result = { status: "pending" | "accepted" | "failed" | "review"; detail: string | null; provider: string | null; delay: number };
 type Config = { instance: string; token: string; clientToken: string };
 
-export async function sendText(config: Config, phone: string, message: string, attempts: number): Promise<Result> {
-  const url = "https://api.z-api.io/instances/" + encodeURIComponent(config.instance)
-    + "/token/" + encodeURIComponent(config.token) + "/send-text";
+async function postZApi(
+  config: Config,
+  endpoint: string,
+  payload: Record<string, unknown>,
+  attempts: number,
+  timeoutMs: number
+): Promise<Result> {
+  const url =
+    "https://api.z-api.io/instances/" +
+    encodeURIComponent(config.instance) +
+    "/token/" +
+    encodeURIComponent(config.token) +
+    "/" +
+    endpoint;
+
   try {
     const response = await fetch(url, {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(timeoutMs),
       headers: { "Content-Type": "application/json", "Client-Token": config.clientToken },
-      body: JSON.stringify({ phone, message }),
+      body: JSON.stringify(payload),
     });
     if (response.status === 429) {
       const retry = response.headers.get("Retry-After");
@@ -26,4 +40,18 @@ export async function sendText(config: Config, phone: string, message: string, a
     }
   } catch { /* A requisição pode ter chegado à instância antes da interrupção. */ }
   return { status: "review", detail: "Aceite da Z-API não confirmado", provider: null, delay: 0 };
+}
+
+export async function sendText(config: Config, phone: string, message: string, attempts: number): Promise<Result> {
+  return postZApi(config, "send-text", { phone, message }, attempts, 10000);
+}
+
+export async function sendImage(
+  config: Config,
+  phone: string,
+  image: string,
+  caption: string,
+  attempts: number
+): Promise<Result> {
+  return postZApi(config, "send-image", { phone, image, caption }, attempts, 20000);
 }
