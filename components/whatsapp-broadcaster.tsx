@@ -50,6 +50,7 @@ type Props = {
   athletes: BroadcastAthlete[];
   initialBatches: BatchRow[];
   isConfigured: boolean;
+  isModuleActive: boolean;
 };
 
 type Mode = "all" | "classes" | "manual" | "custom";
@@ -108,8 +109,9 @@ function statusLabel(status: QueueItemRow["status"]) {
   }
 }
 
-export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfigured }: Props) {
+export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfigured, isModuleActive }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const inactiveDialogRef = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Mode>("classes");
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
   const [selectedAthleteIds, setSelectedAthleteIds] = useState<string[]>([]);
@@ -231,6 +233,10 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
   function openConfirmation() {
     setError("");
     setSuccess("");
+    if (!isModuleActive) {
+      inactiveDialogRef.current?.showModal();
+      return;
+    }
     if (!message.trim()) {
       setError("Escreva a mensagem antes de enviar.");
       return;
@@ -340,7 +346,17 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
 
   return (
     <>
-      {!isConfigured && (
+      {!isModuleActive && (
+        <div className={styles.warningBanner} role="status">
+          <AlertTriangle size={20} />
+          <div>
+            <strong>Módulo temporariamente inativo.</strong> Os envios pela fila de WhatsApp estão
+            desativados por enquanto. Procure o desenvolvedor para ativar este recurso.
+          </div>
+        </div>
+      )}
+
+      {isModuleActive && !isConfigured && (
         <div className={styles.warningBanner} role="alert">
           <AlertTriangle size={20} />
           <div>
@@ -738,6 +754,40 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             </button>
             <button type="button" className="btn btn-primary" onClick={confirmSend}>
               <Send size={16} /> Confirmar envio
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog ref={inactiveDialogRef} className={styles.modal}>
+        <div className={styles.modalPanel}>
+          <div className={styles.modalHead}>
+            <div>
+              <p className="eyebrow" style={{ margin: 0 }}>Módulo inativo</p>
+              <h3>Procure o desenvolvedor</h3>
+            </div>
+            <button
+              type="button"
+              className={styles.modalClose}
+              aria-label="Fechar"
+              onClick={() => inactiveDialogRef.current?.close()}
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <p className={styles.modalMeta}>
+            Este módulo de envio de comunicados pelo WhatsApp está <strong>inativo no momento</strong>.
+            Procure o desenvolvedor do sistema para solicitar a ativação antes de realizar disparos.
+          </p>
+
+          <div className={styles.modalActions}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => inactiveDialogRef.current?.close()}
+            >
+              Entendi
             </button>
           </div>
         </div>

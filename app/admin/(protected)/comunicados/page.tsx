@@ -46,6 +46,8 @@ export default async function ComunicadosPage() {
     }));
   }
 
+  const isModuleActive = process.env.WHATSAPP_MODULE_ACTIVE === "true";
+
   const isConfigured = Boolean(
     process.env.Z_API_INSTANCE_ID
       && process.env.Z_API_TOKEN
@@ -69,6 +71,7 @@ export default async function ComunicadosPage() {
         athletes={athletes}
         initialBatches={batches}
         isConfigured={isConfigured}
+        isModuleActive={isModuleActive}
       />
     </>
   );
