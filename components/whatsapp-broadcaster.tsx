@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
   Clock3,
   MessageSquareText,
+  Pause,
+  Play,
   RefreshCw,
   Search,
   Send,
@@ -126,6 +128,12 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
   const [batches, setBatches] = useState<BatchRow[]>(initialBatches);
   const [openBatchId, setOpenBatchId] = useState<string | null>(initialBatches[0]?.id ?? null);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
+  const [processingQueue, setProcessingQueue] = useState(false);
+  const [queuePaused, setQueuePaused] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const processingRef = useRef(false);
+  const batchesRef = useRef(batches);
+  batchesRef.current = batches;
 
   const classMap = useMemo(
     () => new Map(classes.map((item) => [item.id, `${item.name} — ${item.shift}`])),
@@ -256,6 +264,62 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
     dialogRef.current?.showModal();
   }
 
+  const refreshBatch = useCallback(async (batchId: string) => {
+    setRefreshingId(batchId);
+    try {
+      const response = await fetch(`/api/whatsapp/lotes?loteId=${encodeURIComponent(batchId)}`, {
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const body = await response.json();
+      if (Array.isArray(body?.mensagens)) {
+        setBatches((prev) =>
+          prev.map((batch) =>
+            batch.id === batchId ? { ...batch, items: body.mensagens as QueueItemRow[] } : batch
+          )
+        );
+      }
+    } finally {
+      setRefreshingId(null);
+    }
+  }, []);
+
+  const totalPendingInBatches = useMemo(
+    () => batches.reduce((sum, batch) => sum + batch.items.filter((item) => item.status === "pending").length, 0),
+    [batches]
+  );
+
+  const processNext = useCallback(async (batchIdToRefresh?: string | null) => {
+    if (!isModuleActive || processingRef.current) return;
+    processingRef.current = true;
+    setProcessingQueue(true);
+    try {
+      const response = await fetch("/api/whatsapp/processar", { method: "POST" });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) {
+        if (body?.erro) setError(body.erro);
+        setQueuePaused(true);
+        return;
+      }
+      const wait = typeof body?.aguardarSegundos === "number" ? body.aguardarSegundos : 0;
+      setCountdown(wait);
+      const idsToRefresh = new Set<string>();
+      if (batchIdToRefresh) idsToRefresh.add(batchIdToRefresh);
+      if (openBatchId) idsToRefresh.add(openBatchId);
+      for (const batch of batchesRef.current) {
+        if (batch.items.some((item) => item.status === "pending" || item.status === "sending")) {
+          idsToRefresh.add(batch.id);
+        }
+      }
+      await Promise.all([...idsToRefresh].map((id) => refreshBatch(id)));
+    } catch {
+      setCountdown(15);
+    } finally {
+      processingRef.current = false;
+      setProcessingQueue(false);
+    }
+  }, [isModuleActive, openBatchId, refreshBatch]);
+
   async function confirmSend() {
     dialogRef.current?.close();
     setSending(true);
@@ -300,33 +364,16 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
       setDraftBatchId(null);
       setMessage("");
       setExtraPhonesText("");
+      setQueuePaused(false);
+      setCountdown(0);
       setSuccess(
-        `Lote enfileirado com ${recipientSummary.phones.length} destinatário(s)! O envio acontece automaticamente em ritmo de 1 mensagem por minuto.`
+        `Lote enfileirado com ${recipientSummary.phones.length} destinatário(s)! Iniciando o envio automático (1 mensagem por minuto). Mantenha esta aba aberta até concluir.`
       );
+      void processNext(loteId);
     } catch {
       setError("Falha de conexão ao enfileirar o lote. Tente novamente.");
     } finally {
       setSending(false);
-    }
-  }
-
-  async function refreshBatch(batchId: string) {
-    setRefreshingId(batchId);
-    try {
-      const response = await fetch(`/api/whatsapp/lotes?loteId=${encodeURIComponent(batchId)}`, {
-        cache: "no-store",
-      });
-      if (!response.ok) return;
-      const body = await response.json();
-      if (Array.isArray(body?.mensagens)) {
-        setBatches((prev) =>
-          prev.map((batch) =>
-            batch.id === batchId ? { ...batch, items: body.mensagens as QueueItemRow[] } : batch
-          )
-        );
-      }
-    } finally {
-      setRefreshingId(null);
     }
   }
 
@@ -337,12 +384,18 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
   }, [batches, openBatchId]);
 
   useEffect(() => {
-    if (!openBatchId || !openBatchHasActive) return;
-    const timer = setInterval(() => {
-      void refreshBatch(openBatchId);
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [openBatchId, openBatchHasActive]);
+    if (!isModuleActive || queuePaused || totalPendingInBatches === 0 || processingQueue) return;
+    if (countdown <= 0) {
+      const immediate = setTimeout(() => {
+        void processNext(openBatchId);
+      }, 500);
+      return () => clearTimeout(immediate);
+    }
+    const tick = setTimeout(() => {
+      setCountdown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearTimeout(tick);
+  }, [isModuleActive, queuePaused, totalPendingInBatches, processingQueue, countdown, openBatchId, processNext]);
 
   return (
     <>
@@ -611,6 +664,47 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             )}
           </div>
 
+          {isModuleActive && totalPendingInBatches > 0 && (
+            <div className={styles.queueRunner} role="status">
+              <div>
+                <strong>
+                  {processingQueue
+                    ? "Enviando mensagem..."
+                    : queuePaused
+                      ? `Fila pausada (${totalPendingInBatches} pendente(s))`
+                      : countdown > 0
+                        ? `Próximo envio em ${countdown}s`
+                        : "Preparando próximo envio..."}
+                </strong>
+                <small>
+                  {queuePaused
+                    ? "Clique em Retomar para continuar os disparos."
+                    : "Mantenha esta aba aberta até concluir (1 envio por minuto)."}
+                </small>
+              </div>
+              <div className={styles.queueRunnerActions}>
+                <button
+                  type="button"
+                  className={styles.inlineAction}
+                  onClick={() => {
+                    if (queuePaused) {
+                      setQueuePaused(false);
+                      setCountdown(0);
+                    } else {
+                      setQueuePaused(true);
+                    }
+                  }}
+                >
+                  {queuePaused ? (
+                    <><Play size={12} style={{ display: "inline", verticalAlign: "-1px", marginRight: 4 }} />Retomar</>
+                  ) : (
+                    <><Pause size={12} style={{ display: "inline", verticalAlign: "-1px", marginRight: 4 }} />Pausar</>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+
           {batches.length === 0 ? (
             <div className={styles.compactEmpty}>
               <MessageSquareText size={26} style={{ margin: "0 auto 10px", opacity: 0.45 }} />
@@ -686,7 +780,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
                       <div className={styles.batchDetails}>
                         <div className={styles.detailBar}>
                           <span>Destinatários deste lote</span>
-                          <span>{openBatchHasActive ? "Atualiza a cada 15s" : "Finalizado"}</span>
+                          <span>{openBatchHasActive ? "Envio ativo nesta aba" : "Finalizado"}</span>
                         </div>
                         <div className={styles.queueItems}>
                           {batch.items.map((item) => {

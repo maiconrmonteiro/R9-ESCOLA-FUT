@@ -348,6 +348,38 @@
   gap: 12px;
 }
 
+.queueRunner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #edf5f2;
+  border: 1px solid #cde2da;
+  font-size: 13px;
+  color: #164035;
+}
+
+.queueRunner strong {
+  display: block;
+  color: var(--forest-950);
+}
+
+.queueRunner small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.queueRunnerActions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
 .batchCard {
   border: 1px solid #dce5e2;
   border-radius: 14px;

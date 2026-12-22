@@ -39,21 +39,25 @@ export default async function DashboardPage() {
   let classes: ClassRow[] = [];
   let sessions: Session[] = [];
   let pendingRegistrations = 0;
+  let birthdaySentIds = new Set<string>();
+  const currentYear = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).slice(0, 4));
 
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
-    const [recentResult, athletesResult, classesResult, sessionsResult, pendingResult] = await Promise.all([
+    const [recentResult, athletesResult, classesResult, sessionsResult, pendingResult, birthdayLogsResult] = await Promise.all([
       supabase.from("registrations").select("*").is("archived_at", null).order("created_at", { ascending: false }).limit(5),
       supabase.from("registrations").select("id,athlete_name,class_id,class_name,birth_date").eq("status", "approved").is("archived_at", null).order("athlete_name"),
       supabase.from("classes").select("id,name,shift").order("name"),
       supabase.from("attendance_sessions").select("id,session_date,class_id,classes(name,shift),attendance_records(status,registration_id,needs_review)").order("session_date", { ascending: false }),
       supabase.from("registrations").select("id", { count: "exact", head: true }).eq("status", "pending").is("archived_at", null),
+      supabase.from("whatsapp_birthday_logs").select("registration_id").eq("birthday_year", currentYear).eq("status", "accepted"),
     ]);
     recent = (recentResult.data ?? []) as Registration[];
     athletes = (athletesResult.data ?? []) as Athlete[];
     classes = (classesResult.data ?? []) as ClassRow[];
     sessions = (sessionsResult.data ?? []) as unknown as Session[];
     pendingRegistrations = pendingResult.count ?? 0;
+    birthdaySentIds = new Set(((birthdayLogsResult.data ?? []) as Array<{ registration_id: string }>).map(row => row.registration_id));
   }
 
   const allAttendance = sessions.flatMap(session => session.attendance_records);
@@ -107,7 +111,7 @@ export default async function DashboardPage() {
       <div className={styles.birthdayBannerText}>
         <p className={styles.birthdayBannerKicker}>🎉 Hoje é dia de festa!</p>
         <h2>{birthdaysToday.length === 1 ? "Aniversariante do dia" : `${birthdaysToday.length} aniversariantes hoje`}</h2>
-        <div className={styles.birthdayBannerList}>{birthdaysToday.map(({ athlete, age }) => <Link href={`/admin/inscricoes/${athlete.id}`} key={athlete.id}><span className="avatar">{initials(athlete.athlete_name)}</span><div><strong>{athlete.athlete_name} <AthleteSubBadge birthDate={athlete.birth_date}/></strong><small>{age} anos · {athlete.class_name ?? "Sem turma"}</small></div></Link>)}</div>
+        <div className={styles.birthdayBannerList}>{birthdaysToday.map(({ athlete, age }) => <Link href={`/admin/inscricoes/${athlete.id}`} key={athlete.id}><span className="avatar">{initials(athlete.athlete_name)}</span><div><strong>{athlete.athlete_name} <AthleteSubBadge birthDate={athlete.birth_date}/></strong><small>{age} anos · {athlete.class_name ?? "Sem turma"}{birthdaySentIds.has(athlete.id) ? " · WhatsApp enviado ✓" : ""}</small></div></Link>)}</div>
       </div>
     </section>}
     <header className={styles.header}><div><p className={styles.eyebrow}>Painel operacional</p><h1>Visão geral</h1><p className={styles.subtitle}>Atletas, turmas e frequência em um só lugar.</p></div><div className={styles.headerActions}><div className={styles.updated}><i/> Dados atualizados</div><Link href="/admin/chamadas" className="btn btn-primary"><CalendarRange size={17}/> Fazer chamada</Link></div></header>
