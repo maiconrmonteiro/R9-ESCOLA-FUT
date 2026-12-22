@@ -1,15 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Cake, Send, Sparkles } from "lucide-react";
-import { BIRTHDAY_CARD_MESSAGES, buildBirthdayMessage } from "@/lib/whatsapp/birthdays";
+import { Cake, CalendarClock, Send, Sparkles } from "lucide-react";
+import {
+  BIRTHDAY_CARD_MESSAGES,
+  buildBirthdayMessage,
+  buildWeeklyBirthdayMessage,
+} from "@/lib/whatsapp/birthdays";
 import styles from "@/app/admin/(protected)/comunicados/comunicados.module.css";
 
 type Props = {
   isModuleActive: boolean;
 };
 
+type CampaignTab = "dia" | "semanal";
+
 export function BirthdayCardPreview({ isModuleActive }: Props) {
+  const [tab, setTab] = useState<CampaignTab>("dia");
   const [nome, setNome] = useState("Davi Luiz Monteiro");
   const [responsavel, setResponsavel] = useState("Maicon");
   const [idade, setIdade] = useState("10");
@@ -19,8 +26,22 @@ export function BirthdayCardPreview({ isModuleActive }: Props) {
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const numericAge = Math.max(1, Math.min(99, Number(idade) || 10));
-  const previewUrl = `/api/whatsapp/aniversario-preview?nome=${encodeURIComponent(nome.trim() || "Atleta RS9")}&idade=${numericAge}&variacao=${variacao}`;
-  const captionPreview = buildBirthdayMessage(nome || "Atleta RS9", responsavel || "Responsável", numericAge, variacao);
+  const previewUrl =
+    tab === "semanal"
+      ? "/api/whatsapp/aniversario-preview?tipo=semanal"
+      : `/api/whatsapp/aniversario-preview?nome=${encodeURIComponent(nome.trim() || "Atleta RS9")}&idade=${numericAge}&variacao=${variacao}`;
+
+  const captionPreview =
+    tab === "semanal"
+      ? buildWeeklyBirthdayMessage(
+          nome || "Atleta RS9",
+          responsavel || "Responsável",
+          numericAge,
+          "quinta-feira",
+          "25/12",
+          variacao
+        )
+      : buildBirthdayMessage(nome || "Atleta RS9", responsavel || "Responsável", numericAge, variacao);
 
   async function sendTest() {
     setFeedback(null);
@@ -34,6 +55,7 @@ export function BirthdayCardPreview({ isModuleActive }: Props) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          tipo: tab,
           nome,
           responsavel,
           idade: numericAge,
@@ -46,7 +68,13 @@ export function BirthdayCardPreview({ isModuleActive }: Props) {
         setFeedback({ type: "err", text: body?.erro ?? "Falha ao enviar teste." });
         return;
       }
-      setFeedback({ type: "ok", text: "Arte de aniversário enviada com sucesso para o WhatsApp informado!" });
+      setFeedback({
+        type: "ok",
+        text:
+          tab === "semanal"
+            ? "Banner e mensagem do aviso semanal (CardápioZum) enviados para o WhatsApp informado!"
+            : "Arte de aniversário (Maizum Hot) enviada com sucesso para o WhatsApp informado!",
+      });
     } catch {
       setFeedback({ type: "err", text: "Falha de conexão ao enviar o teste." });
     } finally {
@@ -58,18 +86,46 @@ export function BirthdayCardPreview({ isModuleActive }: Props) {
     <section className={styles.panel} style={{ marginTop: 22 }}>
       <div className={styles.panelHead}>
         <div>
-          <p className="section-kicker">Automação diária · 08h00</p>
-          <h2>Arte de Aniversariantes (Oferecimento Maizum + RS9)</h2>
+          <p className="section-kicker">Automações de parceria · Maizum + RS9</p>
+          <h2>Aniversariantes (Dia + Aviso Semanal)</h2>
         </div>
         <span className={`${styles.miniBadge} ${styles.stAccepted}`}>
-          <Cake size={13} /> 1x ao dia automático
+          {tab === "semanal" ? (
+            <><CalendarClock size={13} /> Segundas · 08h30 (terça a domingo)</>
+          ) : (
+            <><Cake size={13} /> Diário · 08h00 (dia do niver)</>
+          )}
         </span>
+      </div>
+
+      <div className={styles.modeTabs} role="tablist" aria-label="Tipo de automação de aniversário">
+        <button
+          type="button"
+          className={`${styles.modeTab} ${tab === "dia" ? styles.modeTabActive : ""}`}
+          onClick={() => { setTab("dia"); setFeedback(null); }}
+        >
+          <Cake size={15} /> Dia do Aniversário (Maizum Hot · prontos)
+        </button>
+        <button
+          type="button"
+          className={`${styles.modeTab} ${tab === "semanal" ? styles.modeTabActive : ""}`}
+          onClick={() => { setTab("semanal"); setFeedback(null); }}
+        >
+          <CalendarClock size={15} /> Aviso Semanal — Segunda (CardápioZum · congelados)
+        </button>
       </div>
 
       <div className={styles.birthdayPreviewGrid}>
         <div className={styles.birthdayArtFrame}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={previewUrl} alt="Prévia da arte de aniversário RS9 e Maizum" />
+          <img
+            src={previewUrl}
+            alt={
+              tab === "semanal"
+                ? "Prévia do banner de parceria Maizum e RS9"
+                : "Prévia da arte de aniversário RS9 e Maizum"
+            }
+          />
         </div>
 
         <div className={styles.birthdayControls}>
@@ -114,7 +170,11 @@ export function BirthdayCardPreview({ isModuleActive }: Props) {
           </div>
 
           <div>
-            <p className="label" style={{ margin: "0 0 6px" }}>Legenda enviada junto com a imagem</p>
+            <p className="label" style={{ margin: "0 0 6px" }}>
+              {tab === "semanal"
+                ? "Legenda do aviso de segunda-feira (CardápioZum · congelados)"
+                : "Legenda do dia do aniversário (Maizum Hot · prontos)"}
+            </p>
             <div className={styles.captionBox}>{captionPreview}</div>
           </div>
 

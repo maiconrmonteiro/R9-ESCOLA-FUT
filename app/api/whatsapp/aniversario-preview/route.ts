@@ -1,6 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
-import { renderBirthdayCardBase64, renderBirthdayCardResponse } from "@/lib/whatsapp/birthday-card";
-import { buildBirthdayMessage, normalizeBrazilianPhone } from "@/lib/whatsapp/birthdays";
+import {
+  renderBirthdayCardBase64,
+  renderBirthdayCardResponse,
+  renderPartnershipBannerBase64,
+  renderPartnershipBannerResponse,
+} from "@/lib/whatsapp/birthday-card";
+import {
+  buildBirthdayMessage,
+  buildWeeklyBirthdayMessage,
+  normalizeBrazilianPhone,
+} from "@/lib/whatsapp/birthdays";
 import { sendImage } from "@/lib/whatsapp/send";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +29,14 @@ export async function GET(request: Request) {
   if (!auth.ok) return Response.json({ erro: auth.error }, { status: auth.status });
 
   const { searchParams } = new URL(request.url);
+  const tipo = searchParams.get("tipo");
+
+  if (tipo === "semanal") {
+    const response = await renderPartnershipBannerResponse();
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+
   const athleteName = (searchParams.get("nome") || "Davi Luiz Monteiro").trim().slice(0, 80) || "Atleta RS9";
   const parsedAge = Number(searchParams.get("idade"));
   const age = Number.isFinite(parsedAge) && parsedAge > 0 && parsedAge < 120 ? Math.floor(parsedAge) : 10;
@@ -56,6 +73,7 @@ export async function POST(request: Request) {
   const phone = normalizeBrazilianPhone(typeof body?.telefone === "string" ? body.telefone : "");
   if (!phone) return Response.json({ erro: "Informe um telefone válido com DDD." }, { status: 400 });
 
+  const tipo = body?.tipo === "semanal" ? "semanal" : "dia";
   const athleteName = typeof body?.nome === "string" && body.nome.trim() ? body.nome.trim().slice(0, 80) : "Davi Luiz Monteiro";
   const guardianName = typeof body?.responsavel === "string" && body.responsavel.trim() ? body.responsavel.trim().slice(0, 80) : "Responsável";
   const parsedAge = Number(body?.idade);
@@ -63,8 +81,16 @@ export async function POST(request: Request) {
   const parsedVariant = Number(body?.variacao);
   const variantIndex = Number.isFinite(parsedVariant) ? Math.floor(parsedVariant) : 0;
 
-  const image = await renderBirthdayCardBase64({ athleteName, age, variantIndex });
-  const caption = buildBirthdayMessage(athleteName, guardianName, age, variantIndex);
+  const image =
+    tipo === "semanal"
+      ? await renderPartnershipBannerBase64()
+      : await renderBirthdayCardBase64({ athleteName, age, variantIndex });
+
+  const caption =
+    tipo === "semanal"
+      ? buildWeeklyBirthdayMessage(athleteName, guardianName, age, "quinta-feira", "25/12", variantIndex)
+      : buildBirthdayMessage(athleteName, guardianName, age, variantIndex);
+
   const result = await sendImage({ instance, token, clientToken }, phone, image, caption, 1);
 
   if (result.status !== "accepted") {

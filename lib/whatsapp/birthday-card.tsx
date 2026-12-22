@@ -465,3 +465,225 @@ export async function renderBirthdayCardBase64(input: CardInput): Promise<string
   const base64 = Buffer.from(arrayBuffer).toString("base64");
   return `data:image/png;base64,${base64}`;
 }
+
+export async function renderPartnershipBannerResponse() {
+  const assets = await loadAssets();
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          position: "relative",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 18,
+          padding: "36px 56px",
+          fontFamily: "Poppins",
+          color: "#ffffff",
+          overflow: "hidden",
+          background: "linear-gradient(145deg, #031f19 0%, #052e27 52%, #094538 100%)",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: -140,
+            right: -80,
+            width: 440,
+            height: 440,
+            borderRadius: 999,
+            background: "radial-gradient(circle, rgba(245, 194, 66, 0.22) 0%, rgba(245, 194, 66, 0) 70%)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            bottom: -160,
+            left: -80,
+            width: 420,
+            height: 420,
+            borderRadius: 999,
+            background: "radial-gradient(circle, rgba(18, 128, 99, 0.28) 0%, rgba(18, 128, 99, 0) 70%)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            top: 18,
+            left: 18,
+            width: 1164,
+            height: 404,
+            borderRadius: 26,
+            border: "2px solid rgba(245, 194, 66, 0.36)",
+          }}
+        />
+
+        <div
+          style={{
+            display: "flex",
+            position: "relative",
+            fontFamily: "Poppins",
+            fontWeight: 800,
+            fontSize: 18,
+            letterSpacing: "0.3em",
+            color: "#ffd767",
+          }}
+        >
+          UM OFERECIMENTO
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            position: "relative",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 48,
+            width: "100%",
+            maxWidth: 1020,
+            padding: "24px 52px",
+            borderRadius: 28,
+            background: "#ffffff",
+            border: "3.5px solid #f5c242",
+            boxShadow: "0 18px 46px rgba(0,0,0,0.48)",
+          }}
+        >
+          <img
+            src={assets.maizum}
+            alt="Maizum Alimentos Congelados"
+            width={310}
+            height={151}
+            style={{ display: "flex" }}
+          />
+
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <div style={{ width: 2, height: 42, background: "#d4e0dc" }} />
+            <span
+              style={{
+                fontFamily: "Poppins",
+                fontWeight: 800,
+                fontSize: 14,
+                letterSpacing: "0.16em",
+                color: "#4a665f",
+              }}
+            >
+              PARCERIA
+            </span>
+            <div style={{ width: 2, height: 42, background: "#d4e0dc" }} />
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 18,
+            }}
+          >
+            <img
+              src={assets.rs9}
+              alt="Escola de Futebol RS9"
+              width={136}
+              height={136}
+              style={{ display: "flex" }}
+            />
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: "BarlowCondensed",
+                  fontWeight: 800,
+                  fontSize: 44,
+                  letterSpacing: "0.03em",
+                  color: "#052e27",
+                  lineHeight: 1,
+                }}
+              >
+                ESCOLA RS9
+              </span>
+              <span
+                style={{
+                  fontFamily: "Poppins",
+                  fontWeight: 600,
+                  fontSize: 16,
+                  color: "#126953",
+                  letterSpacing: "0.04em",
+                }}
+              >
+                Futebol & Formação
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            position: "relative",
+            alignItems: "center",
+            gap: 14,
+            fontFamily: "Poppins",
+            fontWeight: 600,
+            fontSize: 15,
+            letterSpacing: "0.16em",
+            color: "#d4e7e1",
+          }}
+        >
+          <span>CUPOM RS9</span>
+          <span style={{ color: "#ffd767" }}>•</span>
+          <span>10% OFF EM SALGADOS CONGELADOS</span>
+          <span style={{ color: "#ffd767" }}>•</span>
+          <span style={{ color: "#ffd767" }}>WWW.CARDAPIOZUM.COM.BR</span>
+        </div>
+      </div>
+    ),
+    {
+      width: 1200,
+      height: 440,
+      fonts: [
+        {
+          name: "BarlowCondensed",
+          data: assets.barlowExtraBold,
+          weight: 800,
+          style: "normal",
+        },
+        {
+          name: "Poppins",
+          data: assets.poppinsSemiBold,
+          weight: 600,
+          style: "normal",
+        },
+        {
+          name: "Poppins",
+          data: assets.poppinsExtraBold,
+          weight: 800,
+          style: "normal",
+        },
+      ],
+    }
+  );
+}
+
+export async function renderPartnershipBannerBase64(): Promise<string> {
+  const response = await renderPartnershipBannerResponse();
+  const arrayBuffer = await response.arrayBuffer();
+  const base64 = Buffer.from(arrayBuffer).toString("base64");
+  return `data:image/png;base64,${base64}`;
+}
