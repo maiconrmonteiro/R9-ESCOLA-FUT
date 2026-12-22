@@ -7,6 +7,8 @@ import {
   type QueueItemRow,
 } from "@/components/whatsapp-broadcaster";
 import { withDeliveryStages } from "@/lib/whatsapp/delivery-stages";
+import type { TemplateMap } from "@/lib/whatsapp/birthday-templates";
+import { loadTemplates } from "@/lib/whatsapp/birthday-template-store";
 import { BirthdayCardPreview } from "@/components/birthday-card-preview";
 
 type RawBatch = {
@@ -20,6 +22,7 @@ export default async function ComunicadosPage() {
   let classes: BroadcastClass[] = [];
   let athletes: BroadcastAthlete[] = [];
   let batches: BatchRow[] = [];
+  let templates: TemplateMap | null = null;
 
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
@@ -47,6 +50,8 @@ export default async function ComunicadosPage() {
       items: await withDeliveryStages(batch.whatsapp_queue ?? []),
     })));
   }
+
+  if (isSupabaseConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY) templates = await loadTemplates();
 
   const isModuleActive = process.env.WHATSAPP_MODULE_ACTIVE === "true";
 
@@ -76,7 +81,7 @@ export default async function ComunicadosPage() {
         isModuleActive={isModuleActive}
       />
 
-      <BirthdayCardPreview isModuleActive={isModuleActive} />
+      <BirthdayCardPreview isModuleActive={isModuleActive} initialTemplates={templates} />
     </>
   );
 }

@@ -693,3 +693,28 @@
 .deliveryHistory td, .deliveryHistory th { padding: 8px 12px; border-bottom: 1px solid #dae6e2; }
 .stDelivered { background: #e3eefb; color: #1d4f86; }
 .stRead { background: #1d6fb8; color: #fff; }
+.templateEditorFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.saveBar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff8dd;
+  border: 1px solid #ecd98f;
+  font-size: 13px;
+  font-weight: 700;
+}
+.saveBar > span { flex: 1 1 auto; }

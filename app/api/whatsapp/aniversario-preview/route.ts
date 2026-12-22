@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/supabase/require-admin";
+import { DEFAULT_TEMPLATES, WEEKLY_SAMPLE, fillTemplate, templateKey, templateLimit } from "@/lib/whatsapp/birthday-templates";
 import {
   renderBirthdayCardResponse,
   renderPartnershipBannerResponse,
@@ -10,15 +11,6 @@ import { deliveryDatabase, sendBirthdayInvitation } from "@/lib/whatsapp/birthda
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-async function requireAdmin() {
-  const db = await createClient();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) return { ok: false as const, status: 401, error: "Login necessário." };
-  const { data: profile } = await db.from("admin_profiles").select("id").eq("id", user.id).maybeSingle();
-  if (!profile) return { ok: false as const, status: 403, error: "Acesso administrativo necessário." };
-  return { ok: true as const };
-}
 
 export async function GET(request: Request) {
   const auth = await requireAdmin();
@@ -46,7 +38,9 @@ export async function GET(request: Request) {
   const parsedVariant = Number(searchParams.get("variacao"));
   const variantIndex = Number.isFinite(parsedVariant) ? Math.floor(parsedVariant) : 0;
 
-  const response = await renderBirthdayCardResponse({ athleteName, age, variantIndex });
+  const key = templateKey("dia", "arte", variantIndex);
+  const phrase = searchParams.get("frase")?.slice(0, templateLimit(key)) || DEFAULT_TEMPLATES[key];
+  const response = await renderBirthdayCardResponse({ athleteName, age, message: fillTemplate(phrase, { athleteName, age }) });
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
@@ -85,7 +79,7 @@ export async function POST(request: Request) {
   const variantIndex = Number.isFinite(parsedVariant) ? Math.floor(parsedVariant) : 0;
 
   const config = { instance, token, clientToken };
-  const upcoming = tipo === "semanal" ? { weekdayLabel: "quinta-feira", dateLabel: "25/12" } : undefined;
+  const upcoming = tipo === "semanal" ? WEEKLY_SAMPLE : undefined;
   const result = await sendBirthdayInvitation(config, phone, athleteName, guardianName, age, variantIndex, upcoming, true);
 
   if (result.status !== "accepted") {

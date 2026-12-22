@@ -97,37 +97,6 @@ export function upcomingWeekBirthday(
   };
 }
 
-export function buildWeeklyBirthdayMessage(
-  athleteName: string,
-  guardianName: string,
-  age: number,
-  weekdayLabel: string,
-  dateLabel: string,
-  variantIndex = 0
-) {
-  const athlete = firstName(athleteName);
-  const openings = [
-    `⚽ *A semana de ${athlete} é especial!*`,
-    `🎂 *Falta pouco, ${athlete}!*`,
-    `🎉 *Tem aniversário chegando, ${athlete}!*`,
-    `💚 *A torcida já está em festa, ${athlete}!*`,
-    `🥳 *Começou a contagem regressiva, ${athlete}!*`,
-  ];
-  const title = openings[((variantIndex % openings.length) + openings.length) % openings.length];
-  const occasion = age > 0 ? `completa ${age} anos` : "faz aniversário";
-  return [
-    title,
-    `Olá, ${firstName(guardianName)}! ${athlete} ${occasion} ${weekdayLabel}, dia ${dateLabel}. O time da RS9 já está na torcida por uma comemoração cheia de alegria!`,
-    "🎁 A RS9 e a Maizum prepararam um presente para ajudar a organizar a festa. Toque no botão para receber!",
-  ].join("\n\n");
-}
-
-export const WEEKLY_GIFT_MESSAGE = [
-  "🎁 *Seu presente antecipado da RS9 e da Maizum chegou!*",
-  "Use o cupom *RS9* em www.cardapiozum.com.br e ganhe *10% de desconto em salgados congelados*. Você pode encomendar antes e preparar no dia da festa.",
-  "Válido de segunda a sábado, para retirada no balcão ou entrega. Boa comemoração! 💚",
-].join("\n\n");
-
 export function pickBirthdayVariantIndex(seed: string, year: number): number {
   let hash = year * 31;
   for (let i = 0; i < seed.length; i++) {
@@ -136,35 +105,8 @@ export function pickBirthdayVariantIndex(seed: string, year: number): number {
   return hash % BIRTHDAY_CARD_MESSAGES.length;
 }
 
-function firstName(fullName: string) {
+export function firstName(fullName: string) {
   return titleCase(fullName).split(/\s+/)[0] || titleCase(fullName);
 }
 
-export function getBirthdayCardMessage(variantIndex: number) {
-  const safeIndex = ((variantIndex % BIRTHDAY_CARD_MESSAGES.length) + BIRTHDAY_CARD_MESSAGES.length) % BIRTHDAY_CARD_MESSAGES.length;
-  return BIRTHDAY_CARD_MESSAGES[safeIndex];
-}
-
 export const GIFT_BUTTON_LABEL = "Quero receber presente";
-
-export const BIRTHDAY_GIFT_MESSAGE = [
-  "🎁 *Seu presente de aniversário chegou!*",
-  "A Escola de Futebol RS9 e a Maizum prepararam um mimo para a comemoração: *10% de desconto em salgados prontos* da Maizum Hot.",
-  "🎟️ Use o cupom *RS9* em www.maizumhot.com.br. Vale de segunda a sábado, para retirada no balcão ou entrega.",
-  "Acompanhe a escola e a Maizum no Instagram: @escoladefutebolrs9_caf · @maizumcongelados · @maizumhot",
-].join("\n\n");
-
-export function buildBirthdayMessage(
-  athleteName: string,
-  guardianName: string,
-  age: number,
-  variantIndex = 0
-) {
-  const athlete = firstName(athleteName);
-  const occasion = age > 0 ? `os ${age} anos de ${athlete}` : `o aniversário de ${athlete}`;
-  return [
-    `⚽🎉 *Feliz aniversário, ${athlete}!*`,
-    `Olá, ${firstName(guardianName)}! Hoje o time da RS9 comemora ${occasion}! ${getBirthdayCardMessage(variantIndex)} 💚`,
-    "🎁 A RS9 e a Maizum prepararam um presente para a família. Toque no botão para receber!",
-  ].join("\n\n");
-}

@@ -2,12 +2,11 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import { titleCase } from "@/lib/utils";
-import { getBirthdayCardMessage } from "@/lib/whatsapp/birthdays";
 
 type CardInput = {
   athleteName: string;
   age?: number | null;
-  variantIndex?: number;
+  message: string;
 };
 
 type LoadedAssets = {
@@ -58,11 +57,10 @@ function nameFontSize(name: string) {
 export async function renderBirthdayCardResponse({
   athleteName,
   age,
-  variantIndex = 0,
+  message,
 }: CardInput) {
   const assets = await loadAssets();
   const formattedName = titleCase(athleteName).toUpperCase();
-  const message = getBirthdayCardMessage(variantIndex);
   const showAge = typeof age === "number" && age > 0 && age < 120;
 
   return new ImageResponse(

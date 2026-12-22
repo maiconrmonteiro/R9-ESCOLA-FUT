@@ -1,16 +1,14 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
-import { GIFT_BUTTON_LABEL, buildBirthdayMessage, buildWeeklyBirthdayMessage } from "./birthdays";
+import { GIFT_BUTTON_LABEL } from "./birthdays";
+import { deliveryDatabase } from "./birthday-gifts-db";
+import { loadTemplates } from "./birthday-template-store";
+import { fillTemplate, templateKey } from "./birthday-templates";
 import { sendImageButton, type Config } from "./send";
 
 export const giftPrefix = "rs9-presente-";
 export const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export function deliveryDatabase() {
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
+export { deliveryDatabase };
 
 export function giftDatabase() {
   return deliveryDatabase().from("whatsapp_birthday_gifts");
@@ -29,8 +27,11 @@ export async function sendBirthdayInvitation(config: Config, phone: string, name
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return failed("Confira NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY neste ambiente.");
   }
+  const campaign = upcoming ? "semanal" : "dia";
+  const templates = await loadTemplates();
+  if (!templates) return failed("Não foi possível carregar os modelos de mensagem no Supabase.");
   const { data, error } = await giftDatabase().insert({
-    phone, athlete_name: name, age, variant_index: variant, campaign: upcoming ? "semanal" : "dia",
+    phone, athlete_name: name, age, variant_index: variant, campaign,
     is_preview: isPreview, invitation_result: "sending",
   }).select("id").single();
   if (error) {
@@ -41,9 +42,9 @@ export async function sendBirthdayInvitation(config: Config, phone: string, name
   }
   if (!data) return failed("O banco não retornou o identificador do convite.");
   const image = new URL("/api/whatsapp/cartao/" + data.id, base).href;
-  const message = upcoming
-    ? buildWeeklyBirthdayMessage(name, guardian, age, upcoming.weekdayLabel, upcoming.dateLabel, variant)
-    : buildBirthdayMessage(name, guardian, age, variant);
+  const message = fillTemplate(templates[templateKey(campaign, "convite", variant)], {
+    athleteName: name, guardianName: guardian, age, ...upcoming,
+  });
   const result = await sendImageButton(config, phone, message, image, {
     id: giftPrefix + data.id, label: GIFT_BUTTON_LABEL,
   });
