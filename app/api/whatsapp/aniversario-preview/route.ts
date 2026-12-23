@@ -46,7 +46,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (process.env.WHATSAPP_MODULE_ACTIVE !== "true") {
+  if (process.env.WHATSAPP_MODULE_ACTIVE === "false") {
     return Response.json(
       { erro: "Envio de teste disponível apenas com o módulo ativo." },
       { status: 403 }

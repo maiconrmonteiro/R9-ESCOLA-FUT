@@ -53,7 +53,7 @@ export default async function ComunicadosPage() {
 
   if (isSupabaseConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY) templates = await loadTemplates();
 
-  const isModuleActive = process.env.WHATSAPP_MODULE_ACTIVE === "true";
+  const isModuleActive = process.env.WHATSAPP_MODULE_ACTIVE !== "false";
 
   const isConfigured = Boolean(
     process.env.Z_API_INSTANCE_ID

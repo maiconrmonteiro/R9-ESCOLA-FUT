@@ -13,7 +13,7 @@ const lote = z.object({
 });
 
 export async function POST(request: Request) {
-  if (process.env.WHATSAPP_MODULE_ACTIVE !== "true") {
+  if (process.env.WHATSAPP_MODULE_ACTIVE === "false") {
     return Response.json(
       { erro: "Módulo de comunicados inativo no momento. Procure o desenvolvedor para ativar os envios." },
       { status: 403 }

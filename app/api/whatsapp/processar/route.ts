@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST() {
-  if (process.env.WHATSAPP_MODULE_ACTIVE !== "true") {
+  if (process.env.WHATSAPP_MODULE_ACTIVE === "false") {
     return Response.json(
       { erro: "Módulo de comunicados inativo no momento. Procure o desenvolvedor para ativar os envios." },
       { status: 403 }
