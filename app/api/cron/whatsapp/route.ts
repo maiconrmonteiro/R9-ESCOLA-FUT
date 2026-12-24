@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { sendText } from "@/lib/whatsapp/send";
+import { sendQueued, type QueuedMessage } from "@/lib/whatsapp/send-queued";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -18,13 +18,13 @@ export async function GET(request: Request) {
     return Response.json({ erro: "Configuração de envio incompleta." }, { status: 503 });
   }
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await db.rpc("claim_whatsapp").maybeSingle<{ item_id: number; phone: string; message: string; attempts: number }>();
+  const { data, error } = await db.rpc("claim_whatsapp_notice").maybeSingle<QueuedMessage>();
   if (error) {
     console.error("whatsapp_cron_claim_failed", { code: error.code, message: error.message, details: error.details, hint: error.hint });
     return Response.json({ erro: "Falha ao reservar envio." }, { status: 503 });
   }
   if (!data) return Response.json({ processados: 0 });
-  const result = await sendText({ instance, token, clientToken }, data.phone, data.message, data.attempts);
+  const result = await sendQueued({ instance, token, clientToken }, data);
   const saved = await db.rpc("finish_whatsapp", { p_id: data.item_id, p_status: result.status,
     p_provider: result.provider, p_detail: result.detail, p_delay: result.delay });
   if (saved.error || !saved.data) return Response.json({ erro: "Resultado pendente de conferência." }, { status: 503 });

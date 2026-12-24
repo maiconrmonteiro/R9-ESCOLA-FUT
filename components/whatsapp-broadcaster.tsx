@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { titleCase } from "@/lib/utils";
+import { christmasCaptions } from "@/lib/whatsapp/christmas-captions";
 import styles from "@/app/admin/(protected)/comunicados/comunicados.module.css";
 
 export type BroadcastClass = {
@@ -39,6 +40,8 @@ export type QueueItemRow = {
   attempts: number;
   provider_id: string | null;
   detail: string | null;
+  christmas_name?: string | null;
+  christmas_athlete_id?: string | null;
   /** Confirmação do WhatsApp: 1 enviada, 2 entregue, 3 lida. */
   stage: number | null;
 };
@@ -124,6 +127,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
   const [selectedAthleteIds, setSelectedAthleteIds] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [extraPhonesText, setExtraPhonesText] = useState("");
+  const [christmas, setChristmas] = useState(false);
   const [message, setMessage] = useState("");
   const [draftBatchId, setDraftBatchId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -194,7 +198,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
       else invalidNames.push(titleCase(athlete.athlete_name));
     }
 
-    const extraTokens = extraPhonesText
+    const extraTokens = (christmas ? "" : extraPhonesText)
       .split(/[\n,;]+/)
       .map((item) => item.trim())
       .filter(Boolean);
@@ -210,7 +214,13 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
       invalidNames,
       invalidManual,
     };
-  }, [targetAthletes, extraPhonesText]);
+  }, [targetAthletes, extraPhonesText, christmas]);
+
+  const cardRecipients = targetAthletes.filter(athlete => normalizePhone(athlete.guardian_phone));
+  const firstName = (athlete: BroadcastAthlete) => athlete.athlete_name.trim().split(/\s+/)[0];
+  const count = christmas ? cardRecipients.length : recipientSummary.phones.length;
+  const previewName = cardRecipients.length ? firstName(cardRecipients[0]) : "Davi";
+  const batchTitle = christmas ? "Cartão de Natal RS9 · Ano Novo 2027" : message.trim();
 
   const unlinkedCount = useMemo(
     () => athletes.filter((athlete) => !athlete.class_id).length,
@@ -250,7 +260,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
       inactiveDialogRef.current?.showModal();
       return;
     }
-    if (!message.trim()) {
+    if (!batchTitle) {
       setError("Escreva a mensagem antes de enviar.");
       return;
     }
@@ -258,11 +268,11 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
       setError(`Número(s) avulso(s) inválido(s): ${recipientSummary.invalidManual.join(", ")}. Informe com DDD.`);
       return;
     }
-    if (recipientSummary.phones.length === 0) {
+    if (count === 0) {
       setError("Selecione pelo menos um destinatário com telefone válido.");
       return;
     }
-    if (recipientSummary.phones.length > 500) {
+    if (count > 500) {
       setError("Cada lote aceita no máximo 500 destinatários.");
       return;
     }
@@ -347,13 +357,13 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
 
     const loteId = draftBatchId ?? crypto.randomUUID();
     setDraftBatchId(loteId);
-    const trimmedMessage = message.trim();
+    const trimmedMessage = batchTitle;
 
     try {
       const response = await fetch("/api/whatsapp/lotes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(christmas ? { loteId, modelo: "natal", atletas: cardRecipients.map(a => a.id) } : {
           loteId,
           mensagem: trimmedMessage,
           telefones: recipientSummary.phones,
@@ -369,8 +379,10 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
         id: loteId,
         message: trimmedMessage,
         created_at: new Date().toISOString(),
-        items: recipientSummary.phones.map((phone) => ({
-          phone,
+        items: (christmas
+          ? cardRecipients.map(a => ({ phone: normalizePhone(a.guardian_phone)!, christmas_name: firstName(a), christmas_athlete_id: a.id }))
+          : recipientSummary.phones.map(phone => ({ phone }))).map(recipient => ({
+          ...recipient,
           status: "pending",
           attempts: 0,
           provider_id: null,
@@ -387,7 +399,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
       setQueuePaused(false);
       setCountdown(0);
       setSuccess(
-        `Lote enfileirado com ${recipientSummary.phones.length} destinatário(s)! Iniciando o envio automático (1 mensagem por minuto). Mantenha esta aba aberta até concluir.`
+        `Lote enfileirado com ${count} destinatário(s)! Iniciando o envio automático (1 mensagem por minuto). Mantenha esta aba aberta até concluir.`
       );
       void processNext(loteId);
     } catch {
@@ -449,6 +461,18 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             </div>
           </div>
 
+          <div className={styles.templates} role="group" aria-label="Formato do aviso">
+            {[{ card: false, label: "Mensagem de texto" }, { card: true, label: "Cartão de Natal RS9" }].map(({ card, label }) => (
+              <button type="button" key={label} aria-pressed={christmas === card}
+                className={`${styles.modeTab} ${christmas === card ? styles.modeTabActive : ""}`}
+                onClick={() => {
+                  setChristmas(card);
+                  if (card && mode === "custom") setMode("manual");
+                  setDraftBatchId(null);
+                  setError("");
+                }}>{label}</button>
+            ))}
+          </div>
           <div className={styles.modeTabs} role="tablist" aria-label="Modo de seleção de destinatários">
             <button
               type="button"
@@ -473,6 +497,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             </button>
             <button
               type="button"
+              disabled={christmas}
               className={`${styles.modeTab} ${mode === "custom" ? styles.modeTabActive : ""}`}
               onClick={() => { setMode("custom"); setDraftBatchId(null); }}
             >
@@ -561,7 +586,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             </div>
           )}
 
-          <div className={styles.manualBox}>
+          {!christmas && <div className={styles.manualBox}>
             <label htmlFor="extra-phones">
               {mode === "custom"
                 ? "Telefones com DDD (um por linha ou separados por vírgula)"
@@ -580,11 +605,11 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             <small>
               Números repetidos (como irmãos com o mesmo responsável) recebem a mensagem apenas uma vez.
             </small>
-          </div>
+          </div>}
 
           <div className={styles.summaryStrip}>
             <span>
-              <strong>{recipientSummary.phones.length}</strong> WhatsApp(s) único(s) selecionado(s)
+              <strong>{count}</strong> {christmas ? "cartão(ões), um por aluno" : "WhatsApp(s) único(s) selecionado(s)"}
               {recipientSummary.invalidNames.length > 0 && (
                 <> · {recipientSummary.invalidNames.length} sem número válido ignorado(s)</>
               )}
@@ -593,14 +618,30 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
               <Clock3 size={14} style={{ display: "inline", verticalAlign: "-2px", marginRight: 4 }} />
               Tempo estimado:{" "}
               <strong>
-                {recipientSummary.phones.length === 0
+                {count === 0
                   ? "—"
-                  : `~${recipientSummary.phones.length} min`}
+                  : `~${count} min`}
               </strong>
             </span>
           </div>
 
-          <div className="field">
+          {christmas ? (
+            <div>
+            <figure style={{ margin: "16px 0", textAlign: "center" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/whatsapp/natal-preview?nome=${encodeURIComponent(previewName)}`}
+                alt={`Cartão de Natal da RS9 para ${previewName}`} width={320} height={448}
+                style={{ maxWidth: "100%", height: "auto" }} />
+              <figcaption>{cardRecipients.length ? "Prévia do primeiro cartão selecionado" : "Exemplo de cartão personalizado"}</figcaption>
+            </figure>
+            <details>
+              <summary>Ver as cinco legendas do disparo</summary>
+              <ol>
+                {christmasCaptions(previewName).map(caption => <li key={caption}>{caption}</li>)}
+              </ol>
+            </details>
+            </div>
+          ) : <div className="field">
             <label htmlFor="broadcast-message">Mensagem do comunicado</label>
             <div className={styles.templates}>
               {TEMPLATES.map((tpl) => (
@@ -632,7 +673,7 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
               <span>Envio seguro pela fila: 1 mensagem por minuto.</span>
               <span>{message.length} / 4096</span>
             </div>
-          </div>
+          </div>}
 
           {error && (
             <div className={`${styles.feedback} ${styles.feedbackError}`} role="alert">
@@ -820,9 +861,9 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
                             const badge = statusLabel(item);
                             const owners = phoneOwners.get(item.phone);
                             return (
-                              <div key={item.phone} className={styles.queueItem}>
+                              <div key={item.christmas_athlete_id ?? item.phone} className={styles.queueItem}>
                                 <div className={styles.queueItemMeta}>
-                                  <strong>{owners ? owners.join(", ") : formatPhone(item.phone)}</strong>
+                                  <strong>{item.christmas_name ?? (owners ? owners.join(", ") : formatPhone(item.phone))}</strong>
                                   <small>
                                     {formatPhone(item.phone)}
                                     {item.detail ? ` · ${item.detail}` : ""}
@@ -862,13 +903,13 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             </button>
           </div>
 
-          <div className={styles.modalPreview}>{message.trim()}</div>
+          <div className={styles.modalPreview}>{batchTitle}</div>
 
           <p className={styles.modalMeta}>
-            Esta mensagem será enfileirada para{" "}
-            <strong>{recipientSummary.phones.length} número(s) único(s)</strong> e disparada
-            automaticamente em ritmo de <strong>1 envio por minuto</strong> (tempo estimado:{" "}
-            ~{recipientSummary.phones.length} min).
+            {christmas ? "Cada aluno receberá um cartão com seu primeiro nome. Total de " : "Esta mensagem será enfileirada para "}
+            <strong>{count} {christmas ? "cartão(ões)" : "número(s) único(s)"}</strong> com envio
+            automático de <strong>1 envio por minuto</strong> (tempo estimado:{" "}
+            ~{count} min).
           </p>
 
           <div className={styles.modalActions}>

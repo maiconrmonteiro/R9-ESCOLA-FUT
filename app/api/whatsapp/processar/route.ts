@@ -1,6 +1,6 @@
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { sendText } from "@/lib/whatsapp/send";
+import { sendQueued, type QueuedMessage } from "@/lib/whatsapp/send-queued";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -38,8 +38,8 @@ export async function POST() {
 
   const db = createServiceClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await db
-    .rpc("claim_whatsapp")
-    .maybeSingle<{ item_id: number; phone: string; message: string; attempts: number }>();
+    .rpc("claim_whatsapp_notice")
+    .maybeSingle<QueuedMessage>();
 
   if (error) {
     console.error("whatsapp_process_claim_failed", error);
@@ -59,7 +59,7 @@ export async function POST() {
     return Response.json({ processados: 0, pendentes, aguardarSegundos });
   }
 
-  const result = await sendText({ instance, token, clientToken }, data.phone, data.message, data.attempts);
+  const result = await sendQueued({ instance, token, clientToken }, data);
   const saved = await db.rpc("finish_whatsapp", {
     p_id: data.item_id,
     p_status: result.status,

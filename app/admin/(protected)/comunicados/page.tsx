@@ -36,7 +36,7 @@ export default async function ComunicadosPage() {
         .order("athlete_name"),
       supabase
         .from("whatsapp_batches")
-        .select("id,message,created_at,whatsapp_queue(phone,status,attempts,provider_id,detail)")
+        .select("id,message,created_at,whatsapp_queue(phone,status,attempts,provider_id,detail,christmas_name,christmas_athlete_id)")
         .order("created_at", { ascending: false })
         .limit(10),
     ]);
