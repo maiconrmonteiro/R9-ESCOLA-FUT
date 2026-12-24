@@ -33,9 +33,13 @@ export async function POST(request: Request) {
     ? await db.rpc("enqueue_christmas", { p_id: loteId, p_athletes: recipients })
     : await db.rpc("enqueue_whatsapp", { p_id: loteId, p_message: payload.mensagem, p_phones: recipients });
   if (error) {
+    if (payload.modelo === "natal" && error.code === "PGRST202") {
+      return Response.json({ erro: "A função de Natal está indisponível no Supabase. Confira se a migração 202612240001_whatsapp_christmas.sql foi aplicada." }, { status: 503 });
+    }
     if (error.code === "22023" || error.code === "23514") return Response.json({ erro: "Confira os alunos e telefones selecionados." }, { status: 400 });
     if (error.code === "42501") return Response.json({ erro: "Acesso administrativo necessário." }, { status: 403 });
     if (error.code === "23505") return Response.json({ erro: "Identificador já utilizado para outro lote." }, { status: 409 });
+    console.error("whatsapp_enqueue_failed", { code: error.code, modelo: payload.modelo ?? "texto" });
     return Response.json({ erro: "Falha ao registrar lote." }, { status: 503 });
   }
   return Response.json({ loteId, destinatarios: recipients.length, criado: data }, { status: data ? 202 : 200 });
