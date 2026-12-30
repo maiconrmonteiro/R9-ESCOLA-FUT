@@ -10,6 +10,8 @@ import { withDeliveryStages } from "@/lib/whatsapp/delivery-stages";
 import type { TemplateMap } from "@/lib/whatsapp/birthday-templates";
 import { loadTemplates } from "@/lib/whatsapp/birthday-template-store";
 import { BirthdayCardPreview } from "@/components/birthday-card-preview";
+import { Cake, MessageSquareText, UsersRound, Layers } from "lucide-react";
+import styles from "./comunicados.module.css";
 
 type RawBatch = {
   id: string;
@@ -63,15 +65,53 @@ export default async function ComunicadosPage() {
       && process.env.CRON_SECRET
   );
 
+  const pendingTotal = batches.reduce(
+    (sum, batch) => sum + batch.items.filter((item) => item.status === "pending").length,
+    0
+  );
+
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">WhatsApp</p>
-          <h1>Comunicados</h1>
-          <p>Envie avisos em lote aos responsáveis pela fila automática de 1 mensagem por minuto.</p>
+      <header className={styles.pageHero}>
+        <div className={styles.heroCopy}>
+          <p className={styles.heroEyebrow}>Central de comunicação · WhatsApp</p>
+          <h1 className={styles.heroTitle}>Comunicados</h1>
+          <p className={styles.heroText}>
+            Crie um aviso, escolha quem recebe e acompanhe cada entrega em tempo real. A fila envia com segurança, 1 mensagem por minuto.
+          </p>
+          <nav className={styles.heroNav} aria-label="Seções desta página">
+            <a href="#novo-comunicado" className={styles.heroNavLink}><MessageSquareText size={15} /> Novo comunicado</a>
+            <a href="#acompanhamento" className={styles.heroNavLink}>Acompanhamento</a>
+            <a href="#aniversariantes" className={styles.heroNavLink}><Cake size={15} /> Aniversariantes</a>
+          </nav>
+        </div>
+        <div className={styles.heroStatus} role="status">
+          <span className={`${styles.statusDot} ${isModuleActive && isConfigured ? styles.statusDotOk : styles.statusDotWarn}`} />
+          <div>
+            <strong>{!isModuleActive ? "Módulo pausado" : isConfigured ? "Pronto para enviar" : "Configuração pendente"}</strong>
+            <small>{isModuleActive ? (isConfigured ? "Fila automática ativa" : "Confira as variáveis de envio abaixo") : "Envios desativados no momento"}</small>
+          </div>
         </div>
       </header>
+
+      <div className={styles.statsRow} aria-label="Resumo da comunicação">
+        <div className={styles.statCard}>
+          <span className={styles.statIcon}><UsersRound size={18} /></span>
+          <div><strong>{athletes.length}</strong><small>Atletas ativos</small></div>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statIcon}><Layers size={18} /></span>
+          <div><strong>{classes.length}</strong><small>Turmas disponíveis</small></div>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statIcon}><MessageSquareText size={18} /></span>
+          <div><strong>{batches.length}</strong><small>Lotes recentes</small></div>
+        </div>
+        <div className={`${styles.statCard} ${pendingTotal > 0 ? styles.statCardHighlight : ""}`}>
+          <span className={styles.statIcon}><MessageSquareText size={18} /></span>
+          <div><strong>{pendingTotal}</strong><small>Na fila agora</small></div>
+        </div>
+      </div>
 
       <WhatsappBroadcaster
         classes={classes}

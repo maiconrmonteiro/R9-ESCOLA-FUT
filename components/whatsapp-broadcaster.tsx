@@ -453,26 +453,50 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
       )}
 
       <div className={styles.layout}>
-        <section className={styles.panel}>
+        <section id="novo-comunicado" className={`${styles.panel} ${styles.composerPanel}`}>
           <div className={styles.panelHead}>
             <div>
-              <p className="section-kicker">Novo disparo</p>
-              <h2>Escolher destinatários e mensagem</h2>
+              <p className="section-kicker">Novo comunicado</p>
+              <h2>Criar disparo</h2>
+              <p className={styles.panelSub}>Siga as 3 etapas abaixo. A revisão final mostra exatamente quem vai receber antes de entrar na fila.</p>
+            </div>
+            <span className={styles.panelBadge}>1 min / envio</span>
+          </div>
+
+          <div className={styles.step}>
+            <div className={styles.stepHead}>
+              <span className={styles.stepNum}>1</span>
+              <div>
+                <strong>O que você vai enviar?</strong>
+                <small>Escolha o formato do aviso</small>
+              </div>
+            </div>
+            <div className={styles.segmented} role="group" aria-label="Formato do aviso">
+              {[{ card: false, label: "Mensagem de texto", hint: "Aviso rápido para o dia a dia" }, { card: true, label: "Cartão de Natal RS9", hint: "Arte personalizada por aluno" }].map(({ card, label, hint }) => (
+                <button type="button" key={label} aria-pressed={christmas === card}
+                  className={`${styles.segmentOption} ${christmas === card ? styles.segmentOptionActive : ""}`}
+                  onClick={() => {
+                    setChristmas(card);
+                    if (card && mode === "custom") setMode("manual");
+                    setDraftBatchId(null);
+                    setError("");
+                  }}>
+                  <strong>{label}</strong>
+                  <small>{hint}</small>
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className={styles.templates} role="group" aria-label="Formato do aviso">
-            {[{ card: false, label: "Mensagem de texto" }, { card: true, label: "Cartão de Natal RS9" }].map(({ card, label }) => (
-              <button type="button" key={label} aria-pressed={christmas === card}
-                className={`${styles.modeTab} ${christmas === card ? styles.modeTabActive : ""}`}
-                onClick={() => {
-                  setChristmas(card);
-                  if (card && mode === "custom") setMode("manual");
-                  setDraftBatchId(null);
-                  setError("");
-                }}>{label}</button>
-            ))}
-          </div>
+          <div className={styles.step}>
+            <div className={styles.stepHead}>
+              <span className={styles.stepNum}>2</span>
+              <div>
+                <strong>Quem vai receber?</strong>
+                <small>Selecione por turma, todos os ativos ou atletas específicos</small>
+              </div>
+              {count > 0 && <span className={styles.stepCount}>{count} selecionado{count !== 1 ? "s" : ""}</span>}
+            </div>
           <div className={styles.modeTabs} role="tablist" aria-label="Modo de seleção de destinatários">
             <button
               type="button"
@@ -607,24 +631,16 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             </small>
           </div>}
 
-          <div className={styles.summaryStrip}>
-            <span>
-              <strong>{count}</strong> {christmas ? "cartão(ões), um por aluno" : "WhatsApp(s) único(s) selecionado(s)"}
-              {recipientSummary.invalidNames.length > 0 && (
-                <> · {recipientSummary.invalidNames.length} sem número válido ignorado(s)</>
-              )}
-            </span>
-            <span>
-              <Clock3 size={14} style={{ display: "inline", verticalAlign: "-2px", marginRight: 4 }} />
-              Tempo estimado:{" "}
-              <strong>
-                {count === 0
-                  ? "—"
-                  : `~${count} min`}
-              </strong>
-            </span>
           </div>
 
+          <div className={styles.step}>
+            <div className={styles.stepHead}>
+              <span className={styles.stepNum}>3</span>
+              <div>
+                <strong>{christmas ? "Confira o cartão" : "Escreva a mensagem"}</strong>
+                <small>{christmas ? "Prévia do primeiro cartão que será enviado" : "Use um modelo pronto ou escreva do zero"}</small>
+              </div>
+            </div>
           {christmas ? (
             <div>
             <figure style={{ margin: "16px 0", textAlign: "center" }}>
@@ -674,6 +690,29 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
               <span>{message.length} / 4096</span>
             </div>
           </div>}
+          </div>
+
+          <div className={styles.reviewCard}>
+            <div className={styles.reviewMain}>
+              <span className={styles.reviewLabel}>Revisão do disparo</span>
+              <strong className={styles.reviewCount}>
+                {count} {christmas ? (count === 1 ? "cartão" : "cartões") : (count === 1 ? "destinatário" : "destinatários")}
+              </strong>
+              <small>
+                {count === 0
+                  ? "Selecione ao menos um destinatário com WhatsApp válido para continuar."
+                  : christmas ? "Um cartão personalizado por aluno selecionado." : "Números repetidos recebem a mensagem apenas uma vez."}
+              </small>
+              {recipientSummary.invalidNames.length > 0 && (
+                <small className={styles.reviewWarn}>{recipientSummary.invalidNames.length} atleta(s) sem número válido serão ignorados.</small>
+              )}
+            </div>
+            <div className={styles.reviewMeta}>
+              <span><Clock3 size={15} /> Tempo estimado</span>
+              <strong>{count === 0 ? "—" : `~${count} min`}</strong>
+              <small>1 envio por minuto</small>
+            </div>
+          </div>
 
           {error && (
             <div className={`${styles.feedback} ${styles.feedbackError}`} role="alert">
@@ -687,21 +726,24 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
           )}
 
           <div className={styles.submitRow}>
+            <p className={styles.submitHint}>Você vai confirmar os detalhes antes de qualquer envio.</p>
             <button
               type="button"
-              className="btn btn-primary"
+              className={`btn btn-primary ${styles.submitBtn}`}
               disabled={sending}
               onClick={openConfirmation}
             >
-              <Send size={17} /> {sending ? "Enfileirando..." : "Colocar na fila de envio"}
+              <Send size={17} /> {sending ? "Enfileirando..." : "Revisar e colocar na fila"}
             </button>
           </div>
         </section>
 
-        <section className={styles.panel}>
+        <section id="acompanhamento" className={`${styles.panel} ${styles.trackingPanel}`}>
           <div className={styles.panelHead}>
             <div>
-              <h2>Acompanhamento</h2>
+              <p className="section-kicker">Acompanhamento</p>
+              <h2>Envios recentes</h2>
+              <p className={styles.panelSub}>Acompanhe a fila e o status de leitura de cada lote.</p>
             </div>
             {openBatchId && (
               <button
@@ -724,8 +766,6 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             )}
           </div>
 
-          <BirthdayDeliveryHistory />
-          <h3>Lotes recentes</h3>
           {isModuleActive && totalPendingInBatches > 0 && (
             <div className={styles.queueRunner} role="status">
               <div>
@@ -767,10 +807,11 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
             </div>
           )}
 
+          <h3 className={styles.sectionSubhead}>Lotes recentes</h3>
           {batches.length === 0 ? (
             <div className={styles.compactEmpty}>
               <MessageSquareText size={26} style={{ margin: "0 auto 10px", opacity: 0.45 }} />
-              <p style={{ margin: 0 }}>Nenhum lote de WhatsApp enviado ainda.</p>
+              <p style={{ margin: 0 }}>Nenhum lote enviado ainda. Seu primeiro disparo vai aparecer aqui.</p>
             </div>
           ) : (
             <div className={styles.batchList}>
@@ -883,6 +924,14 @@ export function WhatsappBroadcaster({ classes, athletes, initialBatches, isConfi
               })}
             </div>
           )}
+
+          <details className={styles.historyDetails}>
+            <summary className={styles.historySummary}>
+              <span>Entregas de aniversário</span>
+              <small>Automação diária · ver registros</small>
+            </summary>
+            <BirthdayDeliveryHistory />
+          </details>
         </section>
       </div>
 

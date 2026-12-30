@@ -194,11 +194,12 @@ export function BirthdayCardPreview({ isModuleActive, initialTemplates }: Props)
   }
 
   return (
-    <section className={styles.panel} style={{ marginTop: 22 }}>
+    <section id="aniversariantes" className={`${styles.panel} ${styles.birthdayPanel}`}>
       <div className={styles.panelHead}>
         <div>
-          <p className="section-kicker">Automações de parceria · Maizum + RS9</p>
-          <h2>Aniversariantes (Dia + Aviso 5 dias antes)</h2>
+          <p className="section-kicker">Automação automática · Maizum + RS9</p>
+          <h2>Aniversariantes</h2>
+          <p className={styles.panelSub}>Envio automático no dia do aniversário e aviso 5 dias antes. Edite os textos, confira a arte e faça um teste no seu WhatsApp.</p>
         </div>
         <span className={`${styles.miniBadge} ${styles.stAccepted}`}>
           {tab === "semanal" ? (
